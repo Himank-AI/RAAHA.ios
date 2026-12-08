@@ -45,14 +45,14 @@ struct PillButtonStyle: ButtonStyle {
     private var strokeColor: Color {
         switch kind {
         case .light, .accent: return Theme.onAccent.opacity(0.12)
-        case .dark: return Theme.divider
+        case .dark: return Theme.border
         }
     }
 
     private var shadowColor: Color {
         switch kind {
-        case .light, .accent: return Theme.accentStart.opacity(0.32)
-        case .dark: return Color.black.opacity(0.14)
+        case .light, .accent: return Theme.accent.opacity(0.28)
+        case .dark: return Theme.shadowTint.opacity(0.12)
         }
     }
 
@@ -119,9 +119,9 @@ struct ModeBadge: View {
                 .background(.regularMaterial, in: Circle())
                 .overlay(
                     Circle()
-                        .stroke(tint != nil ? Theme.divider : mode.strokeColor, lineWidth: 1)
+                        .stroke(tint != nil ? Theme.border : mode.strokeColor, lineWidth: 1)
                 )
-                .shadow(color: (tint != nil ? Color.black : mode.color).opacity(0.14), radius: 6, x: 0, y: 3)
+                .shadow(color: (tint != nil ? Theme.shadowTint : mode.color).opacity(0.14), radius: 6, x: 0, y: 3)
 
             ModeGlyph(mode: mode)
                 .foregroundStyle(badgeTint)
@@ -168,10 +168,10 @@ struct TimeChip: View {
                     .background(.regularMaterial, in: Capsule())
                     .overlay(
                         Capsule()
-                            .stroke(Theme.divider, lineWidth: 0.8)
+                            .stroke(Theme.border, lineWidth: 0.8)
                     )
             )
-            .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+            .shadow(color: Theme.shadowTint.opacity(0.08), radius: 4, x: 0, y: 2)
     }
 }
 
@@ -250,15 +250,15 @@ struct RouteBadge: View {
         .background(
             Capsule()
                 .fill(kind.badgeFill)
-                .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+                .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
         )
     }
 
     private func badgeIconTint(for kind: RouteKind) -> Color {
         switch kind {
-        case .fastest:     return Theme.iconTint
-        case .cheapest:    return Theme.statusOnTime
-        case .comfortable: return Theme.iconTint
+        case .fastest:     return Theme.accent
+        case .cheapest:    return Theme.success
+        case .comfortable: return Theme.accentMuted
         }
     }
 }
@@ -273,19 +273,22 @@ struct LightingTag: View {
             Text(lit ? "Well lit" : "Not well lit")
         }
         .font(.raahaCaption2)
-        .foregroundStyle(lit ? Theme.statusOnTime : Theme.statusError)
+        .foregroundStyle(lit ? Theme.success : Theme.danger)
         .padding(.horizontal, 9)
         .padding(.vertical, 3.5)
         .background(
             Capsule()
-                .fill((lit ? Theme.statusOnTime : Theme.statusError).opacity(0.15))
-                .overlay(Capsule().stroke((lit ? Theme.statusOnTime : Theme.statusError).opacity(0.35), lineWidth: 0.8))
+                .fill((lit ? Theme.success : Theme.danger).opacity(0.15))
+                .overlay(Capsule().stroke((lit ? Theme.success : Theme.danger).opacity(0.35), lineWidth: 0.8))
         )
     }
 }
 
 struct DashedVLine: View {
     var color: Color = Theme.textSecondary.opacity(0.45)
+    var lineWidth: CGFloat = 1.5
+    var dash: [CGFloat] = [3, 3]
+    var lineCap: CGLineCap = .butt
 
     var body: some View {
         GeometryReader { proxy in
@@ -293,26 +296,27 @@ struct DashedVLine: View {
                 path.move(to: CGPoint(x: proxy.size.width / 2, y: 0))
                 path.addLine(to: CGPoint(x: proxy.size.width / 2, y: proxy.size.height))
             }
-            .stroke(color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: lineCap, dash: dash))
         }
-        .frame(width: 2)
+        .frame(width: max(2, lineWidth + 1))
     }
 }
 
 struct HairlineDivider: View {
-    var color: Color = Theme.divider
+    var color: Color = Theme.border
 
     var body: some View {
         Rectangle().fill(color).frame(height: 1)
     }
 }
 
-// MARK: - Slide to Start Live Journey Slider Button (Frosted Glassmorphism with Neon Lime Finish)
+// MARK: - Slide to Start Live Journey Slider Button
 
 struct SlideToStartJourneyButton: View {
     var title: String = "Start Live Journey"
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var dragOffset: CGFloat = 0
     @State private var isDragging: Bool = false
     @State private var hasTriggered: Bool = false
@@ -331,97 +335,108 @@ struct SlideToStartJourneyButton: View {
             ZStack(alignment: .leading) {
                 // 1. Frosted Glass Capsule Track
                 Capsule()
-                    .fill(Theme.surface.opacity(0.85))
-                    .background(.regularMaterial, in: Capsule())
+                    .fill(.regularMaterial)
                     .overlay(
                         Capsule()
-                            .stroke(Theme.divider, lineWidth: 1.2)
+                            .fill(Theme.surface.opacity(colorScheme == .dark ? 0.84 : 0.88))
                     )
-                    .shadow(color: Color.black.opacity(0.12), radius: 14, x: 0, y: 6)
+                    .overlay(alignment: .leading) {
+                        Circle()
+                            .fill(Theme.accentSoft)
+                            .frame(width: 96, height: 96)
+                            .offset(x: -10)
+                            .blur(radius: 22)
+                            .allowsHitTesting(false)
+                    }
+                    .clipShape(Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Theme.border, lineWidth: 1.1)
+                    )
+                    .shadow(
+                        color: Theme.shadowTint.opacity(colorScheme == .dark ? 0.36 : 0.09),
+                        radius: 18,
+                        x: 0,
+                        y: 8
+                    )
+                    .shadow(
+                        color: Theme.shadowTint.opacity(colorScheme == .dark ? 0.16 : 0.04),
+                        radius: 4,
+                        x: 0,
+                        y: 2
+                    )
 
                 // 2. Active fill highlight behind the knob as it slides
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Theme.accentStart.opacity(0.28),
-                                Theme.accentEnd.opacity(0.22)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(Theme.accentSoft)
                     .frame(width: max(knobSize + padding * 2, dragOffset + knobSize + padding * 2))
+                    .opacity(dragOffset > 2 ? 1 : 0)
 
                 // 3. Center Label & Trailing Chevrons
-                HStack {
-                    Spacer(minLength: knobSize + padding + 8)
-
+                ZStack {
                     Text(title)
                         .font(.system(size: 16.5, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
-                        .opacity(textOpacity)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .padding(.horizontal, knobSize + padding + 14)
 
-                    Spacer(minLength: 8)
-
-                    // Three progressive trailing chevrons (>>>)
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.textSecondary.opacity(0.35))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.textSecondary.opacity(0.65))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.iconTint)
+                    HStack {
+                        Spacer()
+                        // Three progressive trailing chevrons (>>>)
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(trailingChevronColor(step: 0))
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(trailingChevronColor(step: 1))
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(trailingChevronColor(step: 2))
+                        }
+                        .padding(.trailing, 20)
                     }
-                    .padding(.trailing, 22)
-                    .opacity(textOpacity)
                 }
+                .opacity(textOpacity)
 
                 // 4. Draggable Circular Knob with Chevron
                 ZStack {
                     Circle()
                         .fill(
                             progress > 0.85
-                                ? LinearGradient(colors: [Theme.statusOnTime, Theme.statusOnTime], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                ? LinearGradient(
+                                    colors: [Theme.success, Theme.success],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
                                 : Theme.accentGradient
                         )
                         .frame(width: knobSize, height: knobSize)
-                        .overlay(Circle().stroke(Theme.onAccent.opacity(0.15), lineWidth: 1.2))
-                        .shadow(color: Theme.accentStart.opacity(0.32), radius: 8, x: 2, y: 3)
+                        .overlay(
+                            Circle()
+                                .strokeBorder(Theme.border, lineWidth: 1)
+                        )
+                        .shadow(color: Theme.accent.opacity(colorScheme == .dark ? 0.40 : 0.28), radius: 10, x: 0, y: 4)
 
                     Image(systemName: progress > 0.85 ? "checkmark" : "chevron.right")
-                        .font(.system(size: 19, weight: .bold))
+                        .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(Theme.onAccent)
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .offset(x: padding + dragOffset)
                 .gesture(
-                    DragGesture(minimumDistance: 0)
+                    DragGesture(minimumDistance: 2)
                         .onChanged { value in
                             guard !hasTriggered else { return }
                             isDragging = true
                             dragOffset = min(max(0, value.translation.width), maxDrag)
                         }
-                        .onEnded { value in
+                        .onEnded { _ in
                             guard !hasTriggered else { return }
                             isDragging = false
                             if dragOffset >= maxDrag * 0.70 {
-                                hasTriggered = true
-                                withAnimation(.spring(response: 0.22, dampingFraction: 0.75)) {
-                                    dragOffset = maxDrag
-                                }
-                                action()
-
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(800))
-                                    hasTriggered = false
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                        dragOffset = 0
-                                    }
-                                }
+                                triggerComplete(maxDrag: maxDrag)
                             } else {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
                                     dragOffset = 0
@@ -431,14 +446,44 @@ struct SlideToStartJourneyButton: View {
                 )
             }
             .frame(height: height)
+            .contentShape(Capsule())
+            .onTapGesture {
+                guard !hasTriggered, !isDragging else { return }
+                triggerComplete(maxDrag: maxDrag)
+            }
         }
         .frame(height: height)
         .sensoryFeedback(.success, trigger: hasTriggered) { _, newValue in newValue == true }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
-        .accessibilityHint("Slide right or double-tap to start live journey")
+        .accessibilityHint("Tap or slide right to start live journey")
+        .accessibilityAddTraits(.isButton)
         .accessibilityAction {
             action()
+        }
+    }
+
+    private func triggerComplete(maxDrag: CGFloat) {
+        hasTriggered = true
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.78)) {
+            dragOffset = maxDrag
+        }
+        action()
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            hasTriggered = false
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+                dragOffset = 0
+            }
+        }
+    }
+
+    private func trailingChevronColor(step: Int) -> Color {
+        switch step {
+        case 0: return Theme.textTertiary
+        case 1: return Theme.textSecondary
+        default: return Theme.accent
         }
     }
 }

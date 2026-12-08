@@ -79,7 +79,7 @@ struct EventDetailView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
                     .background(Capsule().fill(Theme.surfaceElevated.opacity(0.90)))
-                    .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
 
                 Text(event.title)
                     .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -137,7 +137,7 @@ struct EventDetailView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Theme.surfaceElevated))
-                            .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -185,21 +185,21 @@ struct EventDetailView: View {
                 symbol: "calendar",
                 title: "Date and time",
                 value: event.scheduleText,
-                tint: Theme.iconTint
+                tint: Theme.accentMuted
             )
 
             DetailFactRow(
                 symbol: "tag.fill",
                 title: "Category",
                 value: event.category.title,
-                tint: Theme.iconTint
+                tint: Theme.accentMuted
             )
 
             DetailFactRow(
                 symbol: "icon_pin",
                 title: "Venue",
                 value: event.venue.name,
-                tint: Theme.statusOnTime,
+                tint: Theme.success,
                 usesAsset: true
             )
 
@@ -207,7 +207,7 @@ struct EventDetailView: View {
                 symbol: "location.fill",
                 title: "Address",
                 value: addressText,
-                tint: Theme.iconTint
+                tint: Theme.accentMuted
             )
 
             if let organiser = event.organiser, !organiser.isEmpty, !event.isSample {
@@ -215,7 +215,7 @@ struct EventDetailView: View {
                     symbol: "person.fill",
                     title: "Organiser",
                     value: organiser,
-                    tint: Theme.statusDelay
+                    tint: Theme.warning
                 )
             }
 
@@ -228,7 +228,7 @@ struct EventDetailView: View {
                         symbol: "ticket.fill",
                         title: "Tickets",
                         value: ticketValue,
-                        tint: Theme.accentStart,
+                        tint: Theme.accent,
                         showsChevron: true
                     )
                 }
@@ -240,7 +240,7 @@ struct EventDetailView: View {
                     symbol: "ticket.fill",
                     title: "Tickets",
                     value: price,
-                    tint: Theme.accentStart
+                    tint: Theme.accent
                 )
             }
         }
@@ -272,7 +272,7 @@ struct EventDetailView: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             )
             .disabled(true)
             .accessibilityLabel("Map preview of \(event.venue.name)")
@@ -291,14 +291,14 @@ struct EventDetailView: View {
                 symbol: "calendar",
                 value: EventDetailFormat.day.string(from: event.startDate),
                 caption: EventDetailFormat.weekday.string(from: event.startDate),
-                tint: Theme.iconTint
+                tint: Theme.accentMuted
             ),
             PlaceStat(
                 id: "time",
                 symbol: "clock.fill",
                 value: EventDetailFormat.time.string(from: event.startDate),
                 caption: "Starts",
-                tint: Theme.statusOnTime
+                tint: Theme.success
             )
         ]
         if let price = event.ticketPriceText, !price.isEmpty, !event.isSample {
@@ -307,7 +307,7 @@ struct EventDetailView: View {
                 symbol: "ticket.fill",
                 value: price,
                 caption: "Tickets",
-                tint: Theme.statusDelay
+                tint: Theme.warning
             ))
         } else {
             items.append(PlaceStat(
@@ -315,7 +315,7 @@ struct EventDetailView: View {
                 symbol: "hourglass",
                 value: EventDetailFormat.time.string(from: event.endDate),
                 caption: "Ends",
-                tint: Theme.iconTint
+                tint: Theme.accentMuted
             ))
         }
         return items

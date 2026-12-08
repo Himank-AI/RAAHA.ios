@@ -59,7 +59,7 @@ struct RAAHACityLayer: View {
             stops: [
                 .init(color: Theme.background, location: 0.00),
                 .init(color: Theme.surfaceElevated, location: 0.45),
-                .init(color: Theme.accentEnd.opacity(0.26), location: 0.80),
+                .init(color: Theme.accentMuted.opacity(0.26), location: 0.80),
                 .init(color: Theme.background, location: 1.00)
             ],
             startPoint: .top,
@@ -78,7 +78,7 @@ struct RAAHACityLayer: View {
                 endRadius: min(size.width, size.height) * 0.46
             )
             RadialGradient(
-                colors: [Theme.accentEnd.opacity(0.32), Color.clear],
+                colors: [Theme.accentMuted.opacity(0.32), Color.clear],
                 center: UnitPoint(x: 0.74, y: 0.58),
                 startRadius: 8,
                 endRadius: size.width * 0.42
@@ -139,7 +139,7 @@ struct RAAHACityLayer: View {
                         width: rect.width * 0.56,
                         height: tower.2 * 0.18 * reveal
                     )
-                    context.fill(Path(roundedRect: crown, cornerRadius: 1.5), with: .color(Theme.accentEnd.opacity(0.24)))
+                    context.fill(Path(roundedRect: crown, cornerRadius: 1.5), with: .color(Theme.accentMuted.opacity(0.24)))
                 }
             }
         }
@@ -159,7 +159,7 @@ struct RAAHACityLayer: View {
                     LinearGradient(
                         colors: [
                             Theme.surfaceElevated.opacity(0.10),
-                            Theme.accentEnd.opacity(0.24),
+                            Theme.accentMuted.opacity(0.24),
                             Theme.background.opacity(0.60)
                         ],
                         startPoint: .top,
@@ -219,7 +219,7 @@ private struct CityDiorama: View {
             .clipped()
             .mask(fade)
             .mask(sideFade)
-            .shadow(color: Color.black.opacity(0.20), radius: 18, y: 10)
+            .shadow(color: Theme.shadowTint.opacity(0.20), radius: 18, y: 10)
     }
 
     private var sideFade: some View {

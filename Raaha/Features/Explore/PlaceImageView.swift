@@ -80,7 +80,7 @@ struct PlaceImageView: View {
                     .fill(Theme.surfaceElevated)
                     .overlay {
                         categoryGlyph(size: 22, weight: .medium)
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                     }
 
             case .hero, .custom:
@@ -88,7 +88,7 @@ struct PlaceImageView: View {
                     .overlay {
                         VStack(spacing: 8) {
                             categoryGlyph(size: 52, weight: .light)
-                                .foregroundStyle(Theme.iconTint)
+                                .foregroundStyle(Theme.accentMuted)
 
                             Text(place.name)
                                 .font(.raahaHeadline)

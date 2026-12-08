@@ -62,7 +62,7 @@ private struct MainAppView: View {
                 legacyTabs
             }
         }
-        .tint(Theme.accentStart)
+        .tint(Theme.accent)
     }
 
     @available(iOS 18, *)

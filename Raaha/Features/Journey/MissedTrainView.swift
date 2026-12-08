@@ -126,10 +126,10 @@ struct MissedTrainView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 15, height: 15)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(Theme.surfaceElevated))
-                    .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Current Location")
@@ -144,7 +144,7 @@ struct MissedTrainView: View {
 
                 Image(systemName: "chevron.down")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -163,12 +163,12 @@ struct MissedTrainView: View {
     private var liveBadge: some View {
         HStack(spacing: 6) {
             Circle()
-                .fill(Theme.statusOnTime)
+                .fill(Theme.success)
                 .frame(width: 6, height: 6)
                 .opacity(isLivePulsing ? 0.35 : 1)
             Text("Live Updates")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.statusOnTime)
+                .foregroundStyle(Theme.success)
         }
         .accessibilityElement(children: .combine)
     }
@@ -182,10 +182,10 @@ struct MissedTrainView: View {
             HStack(spacing: 14) {
                 Image(systemName: "info")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(Theme.surfaceElevated))
-                    .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
                 Text("You can also check route options\nor view live train schedule.")
                     .font(.system(size: 13, weight: .regular))
@@ -196,7 +196,7 @@ struct MissedTrainView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -232,9 +232,9 @@ private extension View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Theme.divider, lineWidth: 1)
+                .strokeBorder(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 5)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, x: 0, y: 5)
     }
 }
 
@@ -266,13 +266,13 @@ private struct TrainOptionRow: View {
                 HStack(spacing: 6) {
                     Image(systemName: "clock.fill")
                         .font(.system(size: 12))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                     Text("\(train.minutesAway) min")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                         .monospacedDigit()
                     Rectangle()
-                        .fill(Theme.divider)
+                        .fill(Theme.border)
                         .frame(width: 1, height: 14)
                     Text("Platform \(train.platform)")
                         .font(.system(size: 12, weight: .regular))
@@ -303,12 +303,12 @@ private struct TrainOptionRow: View {
                     }
                     .overlay(
                         Capsule().strokeBorder(
-                            isSelected ? Theme.onAccent.opacity(0.15) : Theme.divider,
+                            isSelected ? Theme.onAccent.opacity(0.15) : Theme.border,
                             lineWidth: 1
                         )
                     )
                     .shadow(
-                        color: isSelected ? Theme.accentStart.opacity(0.28) : Color.black.opacity(0.06),
+                        color: isSelected ? Theme.accent.opacity(0.28) : Theme.shadowTint.opacity(0.06),
                         radius: 6, x: 0, y: 3
                     )
             }

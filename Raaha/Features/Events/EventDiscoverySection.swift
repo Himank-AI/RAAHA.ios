@@ -96,7 +96,7 @@ struct EventDiscoverySection: View {
                             Capsule()
                                 .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceElevated))
                         )
-                        .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 0.8))
+                        .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -157,7 +157,7 @@ struct EventDiscoverySection: View {
                                     Capsule()
                                         .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceElevated))
                                 )
-                                .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 0.8))
+                                .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 0.8))
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -202,7 +202,7 @@ private struct FeaturedEventCard: View {
                 ZStack(alignment: .bottomLeading) {
                     EventPhoto(event: event, height: 188, pressed: pressed, reduceMotion: reduceMotion)
                     LinearGradient(
-                        colors: [Color.clear, Color.black.opacity(0.42)],
+                        colors: [Color.clear, Theme.shadowTint.opacity(0.42)],
                         startPoint: .center,
                         endPoint: .bottom
                     )
@@ -213,7 +213,7 @@ private struct FeaturedEventCard: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(Theme.surfaceElevated.opacity(0.92)))
-                        .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+                        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
                         .padding(14)
                 }
                 .frame(height: 188)
@@ -245,7 +245,7 @@ private struct FeaturedEventCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Capsule().fill(Theme.surfaceElevated))
-                    .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -256,9 +256,9 @@ private struct FeaturedEventCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 12, y: 6)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, y: 6)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(event.title), \(event.scheduleText), \(event.venue.name), \(event.venue.address)")
         .accessibilityHint("Opens the event")
@@ -274,7 +274,7 @@ private struct FeaturedEventCard: View {
                         .font(.system(size: 14, weight: .semibold))
                 }
             }
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -316,7 +316,7 @@ private struct EventCarouselCard: View {
                         .frame(minHeight: 38, alignment: .topLeading)
                     Text(event.category.title)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                     Text(event.scheduleText)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
@@ -328,7 +328,7 @@ private struct EventCarouselCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text("View Event")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
                         .padding(.top, 2)
                 }
                 .padding(12)
@@ -340,9 +340,9 @@ private struct EventCarouselCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 10, y: 5)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 10, y: 5)
         .accessibilityLabel("\(event.title), \(event.scheduleText), \(event.venue.name)")
     }
 }
@@ -373,7 +373,7 @@ private struct ComingUpRow: View {
                         .lineLimit(2)
                     Text(event.venue.name)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                         .lineLimit(1)
                     EventStatusChips(event: event, showsFeatured: false)
                         .padding(.top, 2)
@@ -385,7 +385,7 @@ private struct ComingUpRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             )
         }
         .buttonStyle(EventCardButtonStyle())
@@ -411,7 +411,7 @@ struct EventPhoto: View {
                 LinearGradient.raahaHero
                 Image(systemName: event.category.symbol)
                     .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
         }
         .frame(maxWidth: .infinity)
@@ -434,7 +434,7 @@ struct EventStatusChips: View {
                 chip("SPONSORED", foreground: Theme.textPrimary, fill: Theme.surface.opacity(0.94))
             }
             if showsFeatured {
-                chip("FEATURED", foreground: Theme.onAccent, fill: Theme.accentStart)
+                chip("FEATURED", foreground: Theme.onAccent, fill: Theme.accent)
             }
         }
         .accessibilityElement(children: .combine)

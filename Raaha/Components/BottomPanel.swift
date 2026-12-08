@@ -14,7 +14,7 @@ struct JourneyMapView: View {
     )
 
     private var indicatorColor: Color {
-        activeMode?.color ?? Theme.accentStart
+        activeMode.map(Theme.mode) ?? Theme.accent
     }
 
     var body: some View {
@@ -22,7 +22,7 @@ struct JourneyMapView: View {
             MapPolyline(coordinates: MockData.routeCoordinates)
                 .stroke(indicatorColor, lineWidth: 5)
             Marker("Current Location", systemImage: "location.fill", coordinate: MockData.origin)
-                .tint(Theme.iconTint)
+                .tint(Theme.accent)
             Marker("Phoenix Mall", systemImage: "mappin", coordinate: MockData.destination)
                 .tint(indicatorColor)
         }
@@ -170,9 +170,9 @@ struct BottomPanel<Content: View>: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous))
             .overlay(
                 UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1.2)
+                    .stroke(Theme.border, lineWidth: 1.2)
             )
-            .shadow(color: Color.black.opacity(0.16), radius: 18, x: 0, y: -4)
+            .shadow(color: Theme.shadowTint.opacity(0.14), radius: 18, x: 0, y: -4)
             .padding(.bottom, -80)
     }
 

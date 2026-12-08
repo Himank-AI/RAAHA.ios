@@ -40,17 +40,17 @@ struct EmailLoginView: View {
                         if let error = errorMessage {
                             HStack(spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Theme.statusError)
+                                    .foregroundStyle(Theme.danger)
                                 Text(error)
                                     .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.statusError)
+                                    .foregroundStyle(Theme.danger)
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(Theme.statusError.opacity(0.14))
+                                    .fill(Theme.danger.opacity(0.14))
                             )
                         }
 
@@ -82,7 +82,7 @@ struct EmailLoginView: View {
                                     HStack(spacing: 8) {
                                         Image(systemName: rememberMe ? "checkmark.square.fill" : "square")
                                             .font(.system(size: 17))
-                                            .foregroundStyle(rememberMe ? Theme.accentStart : Theme.textSecondary)
+                                            .foregroundStyle(rememberMe ? Theme.accent : Theme.textSecondary)
 
                                         Text("Remember me")
                                             .font(.system(size: 13, weight: .medium))
@@ -98,7 +98,7 @@ struct EmailLoginView: View {
                                 } label: {
                                     Text("Forgot Password?")
                                         .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Theme.iconTint)
+                                        .foregroundStyle(Theme.accentMuted)
                                 }
                             }
                             .padding(.top, 4)
@@ -111,9 +111,9 @@ struct EmailLoginView: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(Theme.divider, lineWidth: 1.2)
+                                .stroke(Theme.border, lineWidth: 1.2)
                         )
-                        .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 6)
+                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 16, x: 0, y: 6)
 
                         // Primary Sign In Button
                         signInButton
@@ -180,7 +180,7 @@ struct EmailLoginView: View {
                         Capsule()
                             .stroke(Theme.onAccent.opacity(0.12), lineWidth: 1)
                     )
-                    .shadow(color: Theme.accentStart.opacity(0.32), radius: 12, x: 0, y: 6)
+                    .shadow(color: Theme.accent.opacity(0.32), radius: 12, x: 0, y: 6)
             )
         }
         .buttonStyle(TactileButtonStyle())
@@ -222,7 +222,7 @@ struct EmailLoginView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
             }
             .buttonStyle(TactileButtonStyle())
@@ -248,7 +248,7 @@ struct EmailLoginView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
             }
             .buttonStyle(TactileButtonStyle())
@@ -268,14 +268,14 @@ struct EmailLoginView: View {
                 VStack(spacing: 2) {
                     Text("Sign Up")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
 
                     Path { p in
                         p.move(to: CGPoint(x: 0, y: 1))
                         p.addQuadCurve(to: CGPoint(x: 52, y: 1), control: CGPoint(x: 26, y: 4))
                     }
                     .stroke(
-                        Theme.accentStart,
+                        Theme.accent,
                         style: StrokeStyle(lineWidth: 2, lineCap: .round)
                     )
                     .frame(width: 52, height: 4)

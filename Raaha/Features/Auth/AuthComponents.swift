@@ -21,7 +21,7 @@ struct AuthInputField: View {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(isFocused ? Theme.accentStart : Theme.iconTint)
+                    .foregroundStyle(isFocused ? Theme.accent : Theme.accentMuted)
                     .frame(width: 22)
 
                 if isSecure && !isPasswordVisible {
@@ -48,7 +48,7 @@ struct AuthInputField: View {
                         } label: {
                             Image(systemName: isPasswordVisible ? "eye.slash.fill" : "eye.fill")
                                 .font(.system(size: 15))
-                                .foregroundStyle(Theme.iconTint)
+                                .foregroundStyle(Theme.accentMuted)
                         }
                     } else {
                         Button {
@@ -71,11 +71,11 @@ struct AuthInputField: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(
-                        isFocused ? Theme.accentStart.opacity(0.85) : Theme.divider,
+                        isFocused ? Theme.accent.opacity(0.85) : Theme.border,
                         lineWidth: isFocused ? 1.5 : 1
                     )
             )
-            .shadow(color: isFocused ? Theme.accentStart.opacity(0.15) : Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
+            .shadow(color: isFocused ? Theme.accent.opacity(0.15) : Theme.shadowTint.opacity(0.06), radius: 6, x: 0, y: 2)
             .animation(.easeInOut(duration: 0.2), value: isFocused)
         }
     }

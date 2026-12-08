@@ -18,17 +18,9 @@ enum TransportMode: Hashable {
         }
     }
 
-    /// Dedicated Transport Mode Colour mapped to Indigo & Sunset semantic tokens
+    /// Dedicated Transport Mode Colour mapped to centralized Theme tokens
     var color: Color {
-        switch self {
-        case .walk:       return Theme.statusOnTime
-        case .bike:       return Theme.accentStart
-        case .auto:       return Theme.statusDelay
-        case .bus:        return Theme.iconTint
-        case .cab, .car:  return Theme.textPrimary
-        case .train:      return Theme.textSecondary
-        case .metro:      return Theme.accentStart
-        }
+        Theme.mode(self)
     }
 
     /// Soft, light-tinted circular background derived from respective colour
@@ -99,16 +91,16 @@ enum RouteKind: String, CaseIterable, Hashable, Identifiable {
 
     var badgeFill: Color {
         switch self {
-        case .fastest:     return Theme.surfaceElevated
-        case .cheapest:    return Theme.statusOnTime.opacity(0.16)
+        case .fastest:     return Theme.accentSoft
+        case .cheapest:    return Theme.success.opacity(0.14)
         case .comfortable: return Theme.surfaceElevated
         }
     }
 
     var badgeText: Color {
         switch self {
-        case .fastest:     return Theme.textPrimary
-        case .cheapest:    return Theme.statusOnTime
+        case .fastest:     return Theme.accent
+        case .cheapest:    return Theme.success
         case .comfortable: return Theme.textPrimary
         }
     }

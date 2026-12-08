@@ -35,9 +35,9 @@ struct SmartRoutePlannerCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1.1)
+                    .stroke(Theme.border, lineWidth: 1.1)
             }
-            .shadow(color: Color.black.opacity(0.10), radius: 14, y: 6)
+            .shadow(color: Theme.shadowTint.opacity(0.09), radius: 14, y: 6)
         }
         .buttonStyle(SmartRoutePlannerStyle())
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
@@ -81,23 +81,23 @@ private struct SmartRoutePlannerArrow: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(Theme.accentEnd.opacity(highlighted ? 0.35 : 0.16))
+                .fill(Theme.accentSoft.opacity(highlighted ? 1.0 : 0.7))
                 .frame(width: 62, height: 62)
                 .blur(radius: 8)
 
             Circle()
                 .fill(Theme.surface)
             Circle()
-                .stroke(Theme.divider, lineWidth: 1.2)
+                .stroke(Theme.border, lineWidth: 1.2)
 
             Image(systemName: "arrow.right")
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accent)
                 .offset(x: highlighted ? 3.5 : 0)
         }
         .frame(width: 50, height: 50)
         .scaleEffect(highlighted ? 0.93 : 1)
-        .shadow(color: Color.black.opacity(0.10), radius: 8, y: 4)
+        .shadow(color: Theme.shadowTint.opacity(0.09), radius: 8, y: 4)
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.68), value: pressed)
         .accessibilityHidden(true)
     }
@@ -116,7 +116,7 @@ private struct SmartRoutePlannerBackground: View {
                     .background(.regularMaterial)
 
                 Circle()
-                    .fill(Theme.accentEnd.opacity(0.18))
+                    .fill(Theme.accentSoft)
                     .frame(width: 150, height: 150)
                     .blur(radius: 28)
                     .offset(x: w * 0.32, y: -h * 0.15)

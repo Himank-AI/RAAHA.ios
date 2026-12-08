@@ -4,6 +4,8 @@ struct LiveJourneyView: View {
     let kind: RouteKind
     let step: Int
     @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("useNewNavigationSheet") private var useNewNavigationSheet = true
 
     private var screens: [LiveScreen] { MockData.route(kind).liveScreens }
     private var content: LiveContent {
@@ -13,6 +15,26 @@ struct LiveJourneyView: View {
     private var isLastStep: Bool { step >= screens.count - 1 }
 
     var body: some View {
+        if useNewNavigationSheet {
+            let option = MockData.route(kind)
+            let legs = JourneyLegAdapter.legs(
+                from: option,
+                origin: router.journeyFrom,
+                destination: router.journeyTo
+            )
+            let startIndex = JourneyLegAdapter.initialLegIndex(for: step, in: option, legs: legs)
+            NavigationSheetView(
+                viewModel: NavigationSheetViewModel(legs: legs, currentIndex: startIndex),
+                onBack: { dismiss() },
+                onOpenMissedTrain: { router.push(.missedTrain) },
+                onCompleteJourney: { router.push(.arrived) }
+            )
+        } else {
+            legacyBody
+        }
+    }
+
+    private var legacyBody: some View {
         ZStack {
             JourneyMapView()
 
@@ -28,9 +50,9 @@ struct LiveJourneyView: View {
                     }
                     Group {
                         if isLastStep, let arrival = content.arrival {
-                            ArrivalCard(time: arrival) { router.push(.arrived) }
+                            LegacyArrivalCard(time: arrival) { router.push(.arrived) }
                         } else {
-                            NextTransferCard(next: content.next) {
+                            LegacyNextTransferCard(next: content.next) {
                                 router.push(isLastStep ? .arrived : .live(kind, step + 1))
                             }
                         }
@@ -49,10 +71,10 @@ struct LiveJourneyView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Theme.statusOnTime)
+                        .foregroundStyle(Theme.success)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Theme.statusOnTime.opacity(0.14)))
-                        .overlay(Circle().strokeBorder(Theme.statusOnTime.opacity(0.35), lineWidth: 1))
+                        .background(Circle().fill(Theme.success.opacity(0.14)))
+                        .overlay(Circle().strokeBorder(Theme.success.opacity(0.35), lineWidth: 1))
                     Text("Live Chennai Journey")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
@@ -64,6 +86,24 @@ struct LiveJourneyView: View {
                 .premiumGlass(radius: 18)
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topTrailing) {
+            Button {
+                useNewNavigationSheet = true
+            } label: {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.surface.opacity(0.9)))
+                    .overlay(Circle().strokeBorder(Theme.border, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 16)
+            .padding(.top, 4)
+            .accessibilityLabel("Switch to New Navigation Sheet")
+        }
+        #endif
     }
 
     @ViewBuilder
@@ -72,7 +112,7 @@ struct LiveJourneyView: View {
         case .walk(let info):
             WalkTimelineCard(info: info)
         case .stops(let stops):
-            StopsTimelineCard(stops: stops, mode: content.mode)
+            LegacyStopsTimelineCard(stops: stops, mode: content.mode)
         case .pickupDrop(let info):
             PickupDropCard(info: info, tint: content.mode.color)
         case .rideStops(let info):
@@ -108,11 +148,11 @@ private struct PremiumGlass: ViewModifier {
                         )
                     }
                 }
-                .shadow(color: Color.black.opacity(0.06), radius: 1.5, x: 0, y: 1)
-                .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
+                .shadow(color: Theme.shadowTint.opacity(0.06), radius: 1.5, x: 0, y: 1)
+                .shadow(color: Theme.shadowTint.opacity(0.12), radius: 16, x: 0, y: 8)
             }
             .overlay {
-                shape.strokeBorder(Theme.divider, lineWidth: 1)
+                shape.strokeBorder(Theme.border, lineWidth: 1)
             }
     }
 }
@@ -130,10 +170,10 @@ private struct GlassPill: ViewModifier {
                         Capsule().fill(tint.opacity(0.14))
                     }
                 }
-                .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 3)
+                .shadow(color: Theme.shadowTint.opacity(0.10), radius: 6, x: 0, y: 3)
             }
             .overlay(
-                Capsule().strokeBorder(tint?.opacity(0.30) ?? Theme.divider, lineWidth: 0.8)
+                Capsule().strokeBorder(tint?.opacity(0.30) ?? Theme.border, lineWidth: 0.8)
             )
     }
 }
@@ -148,7 +188,7 @@ private extension View {
     }
 
     /// Soft tinted highlight for the timeline row the rider is currently on.
-    func activeRowBackground(tint: Color = Theme.statusOnTime) -> some View {
+    func activeRowBackground(tint: Color = Theme.success) -> some View {
         background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
@@ -172,9 +212,9 @@ private struct CardWash {
     let mid: Color
 
     static let sky = CardWash(edge: Theme.surfaceElevated.opacity(0.60), mid: Theme.surfaceElevated.opacity(0.22))
-    static let natureGreen = CardWash(edge: Theme.statusOnTime.opacity(0.22), mid: Theme.statusOnTime.opacity(0.07))
-    static let autoYellow = CardWash(edge: Theme.statusDelay.opacity(0.26), mid: Theme.statusDelay.opacity(0.08))
-    static let autoYellowSoft = CardWash(edge: Theme.statusDelay.opacity(0.20), mid: Theme.statusDelay.opacity(0.06))
+    static let natureGreen = CardWash(edge: Theme.success.opacity(0.22), mid: Theme.success.opacity(0.07))
+    static let autoYellow = CardWash(edge: Theme.mode(.auto).opacity(0.26), mid: Theme.mode(.auto).opacity(0.08))
+    static let autoYellowSoft = CardWash(edge: Theme.mode(.auto).opacity(0.20), mid: Theme.mode(.auto).opacity(0.06))
     static let busBlue = CardWash(edge: TransportMode.bus.color.opacity(0.26), mid: TransportMode.bus.color.opacity(0.08))
     static let metroTeal = CardWash(edge: TransportMode.metro.color.opacity(0.26), mid: TransportMode.metro.color.opacity(0.08))
     static let cabLavender = CardWash(edge: Theme.surfaceElevated.opacity(0.60), mid: Theme.surfaceElevated.opacity(0.20))
@@ -240,7 +280,7 @@ private struct LiveStatusPill: View {
 private struct GlassChip: View {
     let text: String
     var systemImage: String? = nil
-    var tint: Color = Theme.iconTint
+    var tint: Color = Theme.accentMuted
 
     var body: some View {
         HStack(spacing: 4) {
@@ -285,15 +325,15 @@ private struct WalkDirectionBanner: View {
                 .frame(width: 38, height: 38)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Theme.statusOnTime)
+                        .fill(Theme.success)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Theme.divider, lineWidth: 0.8)
+                        .strokeBorder(Theme.border, lineWidth: 0.8)
                 )
-                .shadow(color: Theme.statusOnTime.opacity(0.35), radius: 6, x: 0, y: 3)
+                .shadow(color: Theme.success.opacity(0.35), radius: 6, x: 0, y: 3)
 
-            Text("\(direction.turn.phrase) \(Text(direction.distance).foregroundStyle(Theme.statusOnTime).fontWeight(.heavy))")
+            Text("\(direction.turn.phrase) \(Text(direction.distance).foregroundStyle(Theme.success).fontWeight(.heavy))")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
@@ -303,7 +343,7 @@ private struct WalkDirectionBanner: View {
         .padding(.leading, 5)
         .padding(.trailing, 16)
         .padding(.vertical, 5)
-        .premiumGlass(radius: 16, tint: Theme.statusOnTime)
+        .premiumGlass(radius: 16, tint: Theme.success)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(direction.turn.phrase) \(direction.distance)")
         .onAppear {
@@ -385,7 +425,7 @@ private struct CurrentlyOnCard: View {
                 Text(name)
                     .foregroundStyle(Theme.textPrimary)
                 Text(marker)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
             .font(titleFont)
             .lineLimit(1)
@@ -495,10 +535,10 @@ private struct CurrentlyOnCard: View {
     private var walkCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
-                LiveStatusPill(color: Theme.statusOnTime)
+                LiveStatusPill(color: Theme.success)
                 Spacer(minLength: 8)
                 if let chip = content.chips.first {
-                    GlassChip(text: chip, systemImage: "clock.fill", tint: Theme.statusOnTime)
+                    GlassChip(text: chip, systemImage: "clock.fill", tint: Theme.success)
                 }
             }
 
@@ -613,7 +653,7 @@ private struct WalkStepTrail: View {
 
             HStack {
                 Text("\(Int((progress * 100).rounded()))% walked")
-                    .foregroundStyle(Theme.statusOnTime)
+                    .foregroundStyle(Theme.success)
                 Spacer(minLength: 4)
                 Text("\(Text(remaining).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(Theme.textPrimary)) to go")
                     .foregroundStyle(Theme.textSecondary)
@@ -648,10 +688,10 @@ private struct WalkStepTrail: View {
         return Capsule()
             .fill(
                 isWalked
-                    ? Theme.statusOnTime.opacity(trailOpacity)
-                    : Theme.statusOnTime.opacity(isGuiding ? 0.55 : 0)
+                    ? Theme.success.opacity(trailOpacity)
+                    : Theme.success.opacity(isGuiding ? 0.55 : 0)
             )
-            .background(Capsule().fill(Theme.divider))
+            .background(Capsule().fill(Theme.border))
             .frame(width: 4.5, height: 7.5)
             .scaleEffect(isGuiding ? 1.2 : 1)
             .rotationEffect(.degrees(90 + (isLeftFoot ? -14 : 14)))
@@ -662,19 +702,19 @@ private struct WalkStepTrail: View {
     private var puck: some View {
         ZStack {
             Circle()
-                .fill(Theme.statusOnTime.opacity(0.25))
+                .fill(Theme.success.opacity(0.25))
                 .scaleEffect(isPulsing ? 1.7 : 1)
                 .opacity(isPulsing ? 0 : 1)
             Circle()
                 .fill(Theme.surface)
             Circle()
-                .strokeBorder(Theme.statusOnTime, lineWidth: 2.5)
+                .strokeBorder(Theme.success, lineWidth: 2.5)
             Image(systemName: "figure.walk")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Theme.statusOnTime)
+                .foregroundStyle(Theme.success)
         }
         .frame(width: puckSize, height: puckSize)
-        .shadow(color: Theme.statusOnTime.opacity(0.35), radius: 5, x: 0, y: 2)
+        .shadow(color: Theme.success.opacity(0.35), radius: 5, x: 0, y: 2)
     }
 
     private var destination: some View {
@@ -707,7 +747,7 @@ private struct RoadTrail: View {
 
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Theme.divider)
+                            .fill(Theme.border)
                             .frame(height: roadHeight)
                         Capsule()
                             .fill(
@@ -806,8 +846,8 @@ private struct FinishFlagBadge: View {
             .foregroundStyle(Theme.textPrimary)
             .frame(width: size, height: size)
             .background(Circle().fill(Theme.surface))
-            .overlay(Circle().strokeBorder(Theme.divider, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.12), radius: 3, x: 0, y: 1)
+            .overlay(Circle().strokeBorder(Theme.border, lineWidth: 1))
+            .shadow(color: Theme.shadowTint.opacity(0.12), radius: 3, x: 0, y: 1)
     }
 }
 
@@ -849,7 +889,7 @@ private struct RideStopsTrack: View {
                             RailTrack(progress: shown, tint: tint)
                         case .road:
                             Capsule()
-                                .fill(Theme.divider)
+                                .fill(Theme.border)
                                 .frame(height: 4)
                             Capsule()
                                 .fill(tint)
@@ -902,10 +942,10 @@ private struct RideStopsTrack: View {
                 .fill(isPassed ? tint : Theme.surface)
                 .frame(width: dotSize, height: dotSize)
                 .overlay(Circle().strokeBorder(tint.opacity(isPassed ? 1 : 0.6), lineWidth: 1.6))
-                .shadow(color: Color.black.opacity(0.12), radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.shadowTint.opacity(0.12), radius: 2, x: 0, y: 1)
         case .road:
             Circle()
-                .fill(isPassed ? tint : Theme.divider)
+                .fill(isPassed ? tint : Theme.border)
                 .frame(width: dotSize, height: dotSize)
         }
     }
@@ -986,7 +1026,7 @@ private struct WalkTimelineCard: View {
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 8)
-        .premiumGlass(tint: Theme.statusOnTime)
+        .premiumGlass(tint: Theme.success)
         .accessibilityElement(children: .combine)
     }
 
@@ -1012,15 +1052,15 @@ private struct WalkTimelineCard: View {
     private func node(isDestination: Bool) -> some View {
         if isDestination {
             IconPin(size: 20)
-                .foregroundStyle(Theme.statusOnTime)
+                .foregroundStyle(Theme.success)
                 .background(Circle().fill(Theme.surface).padding(2))
-                .shadow(color: Theme.statusOnTime.opacity(0.3), radius: 4, x: 0, y: 2)
+                .shadow(color: Theme.success.opacity(0.3), radius: 4, x: 0, y: 2)
         } else {
             Circle()
                 .fill(Theme.surface)
-                .overlay(Circle().strokeBorder(Theme.statusOnTime, lineWidth: 4))
+                .overlay(Circle().strokeBorder(Theme.success, lineWidth: 4))
                 .frame(width: 18, height: 18)
-                .shadow(color: Theme.statusOnTime.opacity(0.3), radius: 4, x: 0, y: 2)
+                .shadow(color: Theme.success.opacity(0.3), radius: 4, x: 0, y: 2)
         }
     }
 
@@ -1028,7 +1068,7 @@ private struct WalkTimelineCard: View {
         HStack(spacing: 0) {
             VerticalLine()
                 .stroke(
-                    Theme.statusOnTime.opacity(0.55),
+                    Theme.success.opacity(0.55),
                     style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 4])
                 )
                 .frame(width: railWidth, height: 16)
@@ -1043,8 +1083,8 @@ private struct WalkTimelineCard: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Theme.background)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(Theme.statusOnTime))
-                .shadow(color: Theme.statusOnTime.opacity(0.35), radius: 5, x: 0, y: 3)
+                .background(Circle().fill(Theme.success))
+                .shadow(color: Theme.success.opacity(0.35), radius: 5, x: 0, y: 3)
                 .frame(width: railWidth)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -1061,10 +1101,10 @@ private struct WalkTimelineCard: View {
 
             Text("Now")
                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.statusOnTime)
+                .foregroundStyle(Theme.success)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .glassPill(tint: Theme.statusOnTime)
+                .glassPill(tint: Theme.success)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
@@ -1226,7 +1266,7 @@ private struct RideStopsTimelineCard: View {
     }
 }
 
-private struct StopsTimelineCard: View {
+private struct LegacyStopsTimelineCard: View {
     let stops: [StopItem]
     let mode: TransportMode
 
@@ -1243,7 +1283,7 @@ private struct StopsTimelineCard: View {
             Rectangle()
                 .fill(
                     LinearGradient(
-                        colors: [mode.color.opacity(0.45), Theme.divider],
+                        colors: [mode.color.opacity(0.45), Theme.border],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -1323,7 +1363,7 @@ private struct StopRow: View {
                 .fill(Theme.textSecondary)
                 .frame(width: 16, height: 16)
                 .overlay(Circle().strokeBorder(Theme.surface, lineWidth: 2))
-                .shadow(color: Color.black.opacity(0.15), radius: 3, x: 0, y: 1)
+                .shadow(color: Theme.shadowTint.opacity(0.15), radius: 3, x: 0, y: 1)
         case .next:
             ZStack {
                 Circle()
@@ -1347,7 +1387,7 @@ private struct StopRow: View {
 /// Pick-up pin and drop flag joined by a dashed route, with a hairline between the two stops.
 private struct PickupDropCard: View {
     let info: PickupDrop
-    var tint: Color = Theme.statusDelay
+    var tint: Color = Theme.mode(.auto)
 
     private let iconColumn: CGFloat = 26
 
@@ -1363,7 +1403,7 @@ private struct PickupDropCard: View {
             }
 
             Rectangle()
-                .fill(Theme.divider)
+                .fill(Theme.border)
                 .frame(height: 1)
                 .padding(.leading, iconColumn + 14)
 
@@ -1410,14 +1450,14 @@ private struct PickupDropCard: View {
 }
 
 /// Final-leg card: a glowing check badge, reassurance copy and the estimated arrival over a city skyline.
-private struct ArrivalCard: View {
+private struct LegacyArrivalCard: View {
     let time: String
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isGlowing = false
 
-    private let green = Theme.statusOnTime
+    private let green = Theme.success
     private let radius: CGFloat = 24
 
     var body: some View {
@@ -1435,7 +1475,7 @@ private struct ArrivalCard: View {
                         .padding(.top, 3)
 
                     Rectangle()
-                        .fill(Theme.divider)
+                        .fill(Theme.border)
                         .frame(width: 150, height: 1)
                         .padding(.vertical, 10)
 
@@ -1536,8 +1576,8 @@ private struct MissedTrainBanner: View {
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.background)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Theme.statusError))
-                    .shadow(color: Theme.statusError.opacity(0.35), radius: 5, x: 0, y: 2)
+                    .background(Circle().fill(Theme.danger))
+                    .shadow(color: Theme.danger.opacity(0.35), radius: 5, x: 0, y: 2)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Missed my train?")
@@ -1565,7 +1605,7 @@ private struct MissedTrainBanner: View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Theme.statusError.opacity(0.16), Theme.statusError.opacity(0.08)],
+                            colors: [Theme.danger.opacity(0.16), Theme.danger.opacity(0.08)],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -1577,9 +1617,9 @@ private struct MissedTrainBanner: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Theme.statusError.opacity(0.3), lineWidth: 1)
+                    .strokeBorder(Theme.danger.opacity(0.3), lineWidth: 1)
             )
-            .shadow(color: Theme.statusError.opacity(0.12), radius: 8, x: 0, y: 3)
+            .shadow(color: Theme.danger.opacity(0.12), radius: 8, x: 0, y: 3)
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
@@ -1600,7 +1640,7 @@ private struct MissedTrainBanner: View {
                 .scaledToFit()
                 .frame(height: 30)
                 .grayscale(1)
-                .colorMultiply(Theme.statusError)
+                .colorMultiply(Theme.danger)
                 .opacity(0.22)
                 .mask(
                     LinearGradient(
@@ -1614,7 +1654,7 @@ private struct MissedTrainBanner: View {
             VStack(alignment: .trailing, spacing: 4) {
                 ForEach([14, 20, 11], id: \.self) { width in
                     Capsule()
-                        .fill(Theme.statusError.opacity(0.45))
+                        .fill(Theme.danger.opacity(0.45))
                         .frame(width: CGFloat(width), height: 2)
                 }
             }
@@ -1622,7 +1662,7 @@ private struct MissedTrainBanner: View {
 
             Image(systemName: "figure.run")
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Theme.statusError)
+                .foregroundStyle(Theme.danger)
                 .offset(x: isRunning ? 1 : -1, y: isRunning ? -1 : 0)
         }
         .frame(width: 92, height: 34, alignment: .trailing)
@@ -1640,8 +1680,8 @@ private struct MissedAlertBanner: View {
                     .font(.system(size: 18, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.background)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Theme.statusError))
-                    .shadow(color: Theme.statusError.opacity(0.35), radius: 6, x: 0, y: 3)
+                    .background(Circle().fill(Theme.danger))
+                    .shadow(color: Theme.danger.opacity(0.35), radius: 6, x: 0, y: 3)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Missed my train!")
@@ -1660,10 +1700,10 @@ private struct MissedAlertBanner: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(14)
-            .premiumGlass(radius: 22, tint: Theme.statusError)
+            .premiumGlass(radius: 22, tint: Theme.danger)
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Theme.statusError.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(Theme.danger.opacity(0.25), lineWidth: 1)
             )
         }
         .buttonStyle(PressableCardStyle())
@@ -1672,7 +1712,7 @@ private struct MissedAlertBanner: View {
     }
 }
 
-private struct NextTransferCard: View {
+private struct LegacyNextTransferCard: View {
     let next: NextTransfer
     let action: () -> Void
 

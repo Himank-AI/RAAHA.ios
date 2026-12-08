@@ -228,7 +228,7 @@ struct TripsHeader: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
     }
 }
 
@@ -286,7 +286,7 @@ private struct FeaturedJourneySurface: View {
                 Text("FREQUENT JOURNEY")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(1.15)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                 Spacer(minLength: 8)
                 JourneyStatusBadge(text: journey.badge)
             }
@@ -320,10 +320,10 @@ private struct FeaturedJourneySurface: View {
         .overlay { featuredHighlight }
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         }
         .shadow(
-            color: Color.black.opacity(pressed ? 0.14 : 0.08),
+            color: Theme.shadowTint.opacity(pressed ? 0.14 : 0.08),
             radius: pressed ? 16 : 12,
             y: pressed ? 10 : 6
         )
@@ -370,10 +370,10 @@ private struct FeaturedJourneySurface: View {
     private func locationIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Theme.iconTint)
+            .foregroundStyle(Theme.accentMuted)
             .frame(width: 28, height: 28)
             .background(Circle().fill(Theme.surface))
-            .overlay(Circle().stroke(Theme.divider, lineWidth: 0.8))
+            .overlay(Circle().stroke(Theme.border, lineWidth: 0.8))
             .accessibilityHidden(true)
     }
 
@@ -406,7 +406,7 @@ private struct FeaturedJourneySurface: View {
         .padding(.horizontal, showsTitle ? 10 : 8)
         .padding(.vertical, 6)
         .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
         .accessibilityHidden(true)
     }
 
@@ -512,7 +512,7 @@ struct TripsSegmentedControl: View {
             Capsule().fill(.regularMaterial)
             Capsule().fill(Theme.surface.opacity(0.76))
         }
-        .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -563,7 +563,7 @@ private struct UpcomingTripsCarousel: View {
                     ForEach(trips) { trip in
                         let active = trip.id == activeID
                         Capsule()
-                            .fill(active ? Theme.accentStart : Theme.divider)
+                            .fill(active ? Theme.accent : Theme.border)
                             .frame(width: active ? 16 : 6, height: 6)
                     }
                 }
@@ -621,7 +621,7 @@ struct UpcomingJourneyCard: View {
                             .frame(maxWidth: .infinity, minHeight: 36, alignment: .topLeading)
                         Text(trip.primaryMode.title)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -650,7 +650,7 @@ struct UpcomingJourneyCard: View {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(Theme.surfaceElevated))
-                        .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                        .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
                 }
                 .buttonStyle(LiveTripButtonStyle())
                 .sensoryFeedback(.impact(weight: .medium), trigger: livePulse)
@@ -660,9 +660,9 @@ struct UpcomingJourneyCard: View {
         .background { frostedCard(radius: 22) }
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         }
-        .shadow(color: Color.black.opacity(0.08), radius: 12, y: 6)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, y: 6)
         .opacity(revealed || reduceMotion ? 1 : 0)
         .offset(y: revealed || reduceMotion ? 0 : 18)
         .scaleEffect(reduceMotion || isSelected ? 1 : 0.975)
@@ -714,7 +714,7 @@ struct SavedJourneyCard: View {
                     Button(action: onToggleBookmark) {
                         Image(systemName: journey.isBookmarked ? "bookmark.fill" : "bookmark")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, value: journey.isBookmarked)
                             .frame(width: 32, height: 32)
@@ -722,7 +722,7 @@ struct SavedJourneyCard: View {
                                 Circle().fill(.ultraThinMaterial)
                                 Circle().fill(Theme.surface.opacity(0.84))
                             }
-                            .overlay(Circle().stroke(Theme.divider, lineWidth: 0.8))
+                            .overlay(Circle().stroke(Theme.border, lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
                     .padding(8)
@@ -751,9 +751,9 @@ struct SavedJourneyCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             }
-            .shadow(color: Color.black.opacity(0.10), radius: 12, y: 6)
+            .shadow(color: Theme.shadowTint.opacity(0.10), radius: 12, y: 6)
         }
         .buttonStyle(SavedCardButtonStyle())
         .opacity(appeared ? 1 : 0)
@@ -784,10 +784,10 @@ struct JourneyStatusBadge: View {
             Text(text)
                 .font(.system(size: 11, weight: .semibold))
         }
-        .foregroundStyle(Theme.statusOnTime)
+        .foregroundStyle(Theme.success)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
-        .background(Capsule().fill(Theme.statusOnTime.opacity(0.14)))
+        .background(Capsule().fill(Theme.success.opacity(0.14)))
     }
 }
 
@@ -821,7 +821,7 @@ struct TripsEmptyState: View {
         .background { frostedCard(radius: 18) }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         }
     }
 }
@@ -835,7 +835,7 @@ private struct RecentTripRow: View {
     var body: some View {
         Button(action: action) {
             let mode = TransportMode.mode(for: trip.mode)
-            let modeColor = mode?.color ?? Theme.iconTint
+            let modeColor = mode?.color ?? Theme.accentMuted
 
             HStack(spacing: 12) {
                 ZStack {
@@ -871,7 +871,7 @@ private struct RecentTripRow: View {
 
                 Text("Repeat")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(Theme.surfaceElevated))
@@ -880,7 +880,7 @@ private struct RecentTripRow: View {
             .background { frostedCard(radius: 18) }
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             }
         }
         .buttonStyle(TactileButtonStyle(scale: 0.985))

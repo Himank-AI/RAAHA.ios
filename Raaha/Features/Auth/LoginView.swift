@@ -126,7 +126,7 @@ struct LoginView: View {
             stops: [
                 .init(color: .clear, location: 0.45),
                 .init(color: Theme.surfaceElevated.opacity(0.18), location: 0.72),
-                .init(color: Theme.accentEnd.opacity(0.12), location: 1.0)
+                .init(color: Theme.accentMuted.opacity(0.12), location: 1.0)
             ],
             center: UnitPoint(x: 0.5, y: 0.38),
             startRadius: 0,
@@ -264,7 +264,7 @@ struct LoginView: View {
                     .foregroundStyle(Theme.textSecondary)
                 Button("Sign Up") { navigationPath.append(.signUp) }
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Theme.accentStart)
+                    .foregroundStyle(Theme.accent)
             }
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
@@ -274,7 +274,7 @@ struct LoginView: View {
         .padding(.top, 22)
         .padding(.bottom, 16)
         .background { welcomeGlass }
-        .shadow(color: Color.black.opacity(0.14), radius: 24, x: 0, y: 14)
+        .shadow(color: Theme.shadowTint.opacity(0.14), radius: 24, x: 0, y: 14)
     }
 
     private var welcomeGlass: some View {
@@ -284,7 +284,7 @@ struct LoginView: View {
             shape.fill(Theme.surface.opacity(0.72))
         }
         .overlay {
-            shape.strokeBorder(Theme.divider, lineWidth: 1.2)
+            shape.strokeBorder(Theme.border, lineWidth: 1.2)
         }
     }
 
@@ -300,7 +300,7 @@ struct LoginView: View {
                 HStack(spacing: 12) {
                     icon()
                     Rectangle()
-                        .fill(Theme.divider)
+                        .fill(Theme.border)
                         .frame(width: 1, height: 22)
                     Spacer(minLength: 0)
                 }
@@ -313,8 +313,8 @@ struct LoginView: View {
                     .fill(Theme.surfaceElevated.opacity(0.92))
                     .background(.ultraThinMaterial, in: Capsule())
             )
-            .overlay(Capsule().strokeBorder(Theme.divider, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 3)
+            .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
+            .shadow(color: Theme.shadowTint.opacity(0.06), radius: 6, x: 0, y: 3)
         }
         .buttonStyle(.plain)
     }
@@ -333,7 +333,7 @@ struct RaahaLocationPin: View {
     var body: some View {
         ZStack {
             PinTeardropShape()
-                .fill(Theme.accentStart)
+                .fill(Theme.accent)
                 .frame(width: 17, height: 23)
 
             Circle()

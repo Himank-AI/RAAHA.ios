@@ -92,26 +92,26 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text("\(greeting), Akshaya")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
 
                 Image(systemName: greetingSymbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.accentMuted)
             }
 
             Text("Where to in\nChennai?")
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(size: 48, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .lineSpacing(1)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Plan your journey\nacross Chennai with\nall modes, in one place.")
-                .font(.system(size: 13, weight: .regular))
+            Text("Plan your journey across Chennai with all modes, in one place.")
+                .font(.system(size: 14, weight: .regular))
                 .foregroundStyle(Theme.textSecondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 200, alignment: .leading)
+                .frame(maxWidth: 260, alignment: .leading)
                 .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,7 +134,7 @@ struct HomeView: View {
             .fill(
                 RadialGradient(
                     colors: [
-                        Theme.accentEnd.opacity(0.25),
+                        Theme.accentMuted.opacity(0.25),
                         Theme.surfaceElevated.opacity(0.22),
                         Color.clear
                     ],
@@ -161,10 +161,10 @@ struct HomeView: View {
                         Circle()
                             .fill(Theme.surfaceElevated)
                             .frame(width: 38, height: 38)
-                            .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                            .overlay(Circle().stroke(Theme.border, lineWidth: 1))
                         Image(systemName: "location.fill")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                     }
 
                     Button {
@@ -188,7 +188,7 @@ struct HomeView: View {
                     .frame(width: 38)
 
                     Rectangle()
-                        .fill(Theme.divider)
+                        .fill(Theme.border)
                         .frame(height: 1)
 
                     Button {
@@ -214,13 +214,13 @@ struct HomeView: View {
                         Circle()
                             .fill(Theme.surfaceElevated)
                             .frame(width: 38, height: 38)
-                            .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                            .overlay(Circle().stroke(Theme.border, lineWidth: 1))
                         Image("icon_pin")
                             .renderingMode(.template)
                             .resizable()
                             .scaledToFit()
                             .frame(width: 15, height: 15)
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                     }
 
                     Button {
@@ -251,9 +251,9 @@ struct HomeView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1.2)
+                .stroke(Theme.border, lineWidth: 1.2)
         )
-        .shadow(color: Color.black.opacity(0.10), radius: 18, x: 0, y: 8)
+        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 18, x: 0, y: 8)
     }
 
     private func fieldRow(label: String, value: String) -> some View {
@@ -308,7 +308,7 @@ struct LocationPickerSheet: View {
                 // Search bar
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
 
                     TextField("", text: $query,
                               prompt: Text(prompt).foregroundStyle(Theme.textSecondary.opacity(0.75)))
@@ -339,7 +339,7 @@ struct LocationPickerSheet: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -351,7 +351,7 @@ struct LocationPickerSheet: View {
                     HStack(spacing: 12) {
                         Image(systemName: "location.fill")
                             .font(.raahaHeadline)
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Use Current Location")
                                 .font(.raahaHeadline)
@@ -378,7 +378,7 @@ struct LocationPickerSheet: View {
                     } label: {
                         HStack(spacing: 12) {
                             IconPin(size: 18)
-                                .foregroundStyle(Theme.iconTint)
+                                .foregroundStyle(Theme.accentMuted)
                             Text(place)
                                 .font(.raahaSubheadlineMedium)
                                 .foregroundStyle(Theme.textPrimary)
@@ -386,7 +386,7 @@ struct LocationPickerSheet: View {
                             if place == current {
                                 Image(systemName: "checkmark")
                                     .font(.raahaCaption)
-                                    .foregroundStyle(Theme.accentStart)
+                                    .foregroundStyle(Theme.accent)
                             }
                         }
                         .padding(.vertical, 6)
@@ -403,7 +403,7 @@ struct LocationPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                 }
             }
         }
@@ -455,14 +455,14 @@ private struct SwapLocationButton: View {
             Circle().fill(.ultraThinMaterial)
             Circle().fill(Theme.surfaceElevated.opacity(0.85))
             Circle()
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
             Image(systemName: "arrow.up.arrow.down")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
                 .rotationEffect(.degrees(rotation))
         }
         .frame(width: 40, height: 40)
-        .shadow(color: Color.black.opacity(0.10), radius: 6, y: 2)
+        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 6, y: 2)
     }
 }
 

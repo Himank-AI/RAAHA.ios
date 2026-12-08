@@ -54,14 +54,14 @@ struct GlassJourneySummary: View {
             HStack(spacing: 6) {
                 Image(systemName: "circle.fill")
                     .font(.system(size: 7))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                 Text(origin)
                     .lineLimit(1)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.textSecondary)
                 IconPin(size: 12)
-                    .foregroundStyle(Theme.accentStart)
+                    .foregroundStyle(Theme.accent)
                 Text(destination)
                     .lineLimit(1)
             }
@@ -108,7 +108,7 @@ struct MinimizedJourneyBar: View {
                 .foregroundStyle(Theme.textPrimary)
             Image(systemName: "chevron.up")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)

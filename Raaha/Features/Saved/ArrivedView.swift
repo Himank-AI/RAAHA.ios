@@ -127,10 +127,10 @@ struct JourneyArrivalView: View {
                 Text("Completed")
                     .font(.system(size: 12, weight: .semibold))
             }
-            .foregroundStyle(Theme.statusOnTime)
+            .foregroundStyle(Theme.success)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(Theme.statusOnTime.opacity(0.15)))
+            .background(Capsule().fill(Theme.success.opacity(0.15)))
             .padding(.top, 2)
         }
         .opacity(visible ? 1 : 0)
@@ -252,14 +252,14 @@ struct ArrivalLogoView: View {
     var checkDraw: CGFloat
     var reduceMotion: Bool
 
-    private let pinColor = Theme.accentStart
+    private let pinColor = Theme.accent
 
     var body: some View {
         ZStack {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Theme.accentEnd.opacity(0.28), Color.clear],
+                        colors: [Theme.accentMuted.opacity(0.28), Color.clear],
                         center: .center,
                         startRadius: 12,
                         endRadius: 110
@@ -271,10 +271,10 @@ struct ArrivalLogoView: View {
             Circle()
                 .fill(Theme.surfaceElevated)
                 .overlay {
-                    Circle().stroke(Theme.divider, lineWidth: 1.25)
+                    Circle().stroke(Theme.border, lineWidth: 1.25)
                 }
                 .frame(width: 158, height: 158)
-                .shadow(color: Color.black.opacity(0.12), radius: 16, y: 8)
+                .shadow(color: Theme.shadowTint.opacity(0.12), radius: 16, y: 8)
                 .opacity(circleVisible ? 1 : 0)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.30), value: circleVisible)
 
@@ -304,9 +304,9 @@ private struct ArrivalCheckBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(Theme.statusOnTime)
+                .fill(Theme.success)
                 .overlay(Circle().stroke(Theme.background, lineWidth: 1.5))
-                .shadow(color: Theme.statusOnTime.opacity(0.28), radius: 6, y: 2)
+                .shadow(color: Theme.success.opacity(0.28), radius: 6, y: 2)
             ArrivalCheckStroke()
                 .trim(from: 0, to: draw)
                 .stroke(
@@ -340,7 +340,7 @@ private struct ArrivalScreenBackground: View {
         ZStack {
             Theme.background
             RadialGradient(
-                colors: [Theme.accentEnd.opacity(0.24), Theme.surfaceElevated.opacity(0.35), Color.clear],
+                colors: [Theme.accentMuted.opacity(0.24), Theme.surfaceElevated.opacity(0.35), Color.clear],
                 center: .center,
                 startRadius: 10,
                 endRadius: 180
@@ -401,9 +401,9 @@ struct JourneyCompletionCard: View {
         .background { arrivalGlass(radius: 24) }
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         }
-        .shadow(color: Color.black.opacity(0.10), radius: 16, y: 8)
+        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 16, y: 8)
         .opacity(revealed || reduceMotion ? 1 : 0)
         .offset(y: revealed || reduceMotion ? 0 : 18)
         .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.86), value: revealed)
@@ -416,7 +416,7 @@ struct JourneyCompletionCard: View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
                 .frame(height: 18)
             Text(value)
                 .font(.system(size: 16, weight: .bold))
@@ -457,7 +457,7 @@ struct TransportJourneyTimeline: View {
                         }
                         if index < modes.count - 1 {
                             Capsule()
-                                .fill(Theme.divider)
+                                .fill(Theme.border)
                                 .frame(width: 18, height: 2)
                                 .padding(.top, 17)
                                 .accessibilityHidden(true)
@@ -494,7 +494,7 @@ struct JourneyCompletionActions: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .background(Capsule().fill(Theme.accentGradient))
-                .shadow(color: Theme.accentStart.opacity(0.32), radius: 10, y: 5)
+                .shadow(color: Theme.accent.opacity(0.32), radius: 10, y: 5)
             }
             .buttonStyle(ArrivalPressStyle())
             .sensoryFeedback(.impact(weight: .medium), trigger: detailsPulse)
@@ -506,7 +506,7 @@ struct JourneyCompletionActions: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.surfaceElevated))
-                    .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(ArrivalPressStyle())
         }

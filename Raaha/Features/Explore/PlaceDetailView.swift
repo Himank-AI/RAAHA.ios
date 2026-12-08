@@ -83,7 +83,7 @@ struct PlaceDetailView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
                     .background(Capsule().fill(Theme.surfaceElevated.opacity(0.90)))
-                    .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
 
                 Text(place.name)
                     .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -141,7 +141,7 @@ struct PlaceDetailView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Theme.surfaceElevated))
-                            .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -176,7 +176,7 @@ struct PlaceDetailView: View {
                     symbol: "clock.fill",
                     title: hoursHeadline,
                     value: opening,
-                    tint: place.isOpenNow == false ? Theme.statusError : Theme.statusOnTime
+                    tint: place.isOpenNow == false ? Theme.danger : Theme.success
                 )
             }
 
@@ -185,7 +185,7 @@ struct PlaceDetailView: View {
                     symbol: "icon_pin",
                     title: "Address",
                     value: place.displayAddress,
-                    tint: Theme.iconTint,
+                    tint: Theme.accentMuted,
                     usesAsset: true
                 )
             }
@@ -196,7 +196,7 @@ struct PlaceDetailView: View {
                         symbol: "phone.fill",
                         title: "Call",
                         value: phone,
-                        tint: Theme.iconTint,
+                        tint: Theme.accentMuted,
                         showsChevron: true
                     )
                 }
@@ -232,7 +232,7 @@ struct PlaceDetailView: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Theme.divider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             )
             .disabled(true)
             .accessibilityLabel("Map preview of \(place.name)")
@@ -248,10 +248,10 @@ struct PlaceDetailView: View {
         var items: [PlaceStat] = []
         if let rating = place.ratingText {
             let reviews = reviewText.map { "\($0) reviews" } ?? "Rating"
-            items.append(PlaceStat(id: "rating", symbol: "star.fill", value: rating, caption: reviews, tint: Theme.statusDelay))
+            items.append(PlaceStat(id: "rating", symbol: "star.fill", value: rating, caption: reviews, tint: Theme.warning))
         }
         if let distance = distanceValue {
-            items.append(PlaceStat(id: "distance", symbol: "location.fill", value: distance, caption: "from you", tint: Theme.iconTint))
+            items.append(PlaceStat(id: "distance", symbol: "location.fill", value: distance, caption: "from you", tint: Theme.accentMuted))
         }
         if let opening = place.openingStatus, !opening.isEmpty {
             items.append(PlaceStat(
@@ -259,7 +259,7 @@ struct PlaceDetailView: View {
                 symbol: "clock.fill",
                 value: hoursHeadline,
                 caption: hoursCaption,
-                tint: place.isOpenNow == false ? Theme.statusError : Theme.statusOnTime
+                tint: place.isOpenNow == false ? Theme.danger : Theme.success
             ))
         }
         return items
@@ -421,9 +421,9 @@ extension View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 14, y: 8)
     }
 }
 
@@ -487,7 +487,7 @@ struct PlaceMapPin: View {
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Theme.onAccent)
         }
-        .shadow(color: Color.black.opacity(0.24), radius: 8, y: 4)
+        .shadow(color: Theme.shadowTint.opacity(0.24), radius: 8, y: 4)
     }
 }
 

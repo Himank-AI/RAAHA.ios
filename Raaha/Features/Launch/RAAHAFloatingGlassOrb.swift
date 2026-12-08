@@ -28,7 +28,7 @@ struct RAAHAFloatingGlassOrb: View {
     private var ripple: some View {
         ZStack {
             Circle()
-                .stroke(Theme.accentEnd.opacity(0.45 * (1 - sample.ripple)), lineWidth: 1.2)
+                .stroke(Theme.accentMuted.opacity(0.45 * (1 - sample.ripple)), lineWidth: 1.2)
                 .scaleEffect(0.7 + sample.ripple * 1.8)
             Circle()
                 .stroke(Theme.surface.opacity(0.35 * (1 - sample.ripple)), lineWidth: 0.8)
@@ -42,7 +42,7 @@ struct RAAHAFloatingGlassOrb: View {
             Ellipse()
                 .fill(
                     RadialGradient(
-                        colors: [Color.black.opacity(0.24), Color.clear],
+                        colors: [Theme.shadowTint.opacity(0.24), Color.clear],
                         center: .center,
                         startRadius: 4,
                         endRadius: 54
@@ -56,7 +56,7 @@ struct RAAHAFloatingGlassOrb: View {
                     RadialGradient(
                         colors: [
                             Theme.surface.opacity(0.55),
-                            Theme.accentEnd.opacity(0.20),
+                            Theme.accentMuted.opacity(0.20),
                             Theme.surfaceElevated.opacity(0.45)
                         ],
                         center: UnitPoint(x: 0.38, y: 0.30),
@@ -68,7 +68,7 @@ struct RAAHAFloatingGlassOrb: View {
             glassBody
 
             Circle()
-                .stroke(Theme.divider, lineWidth: 1.3)
+                .stroke(Theme.border, lineWidth: 1.3)
 
             Ellipse()
                 .fill(
@@ -95,7 +95,7 @@ struct RAAHAFloatingGlassOrb: View {
             axis: (x: 0.1, y: 1, z: 0),
             perspective: 0.7
         )
-        .shadow(color: Color.black.opacity(0.20), radius: 14, y: 12)
+        .shadow(color: Theme.shadowTint.opacity(0.20), radius: 14, y: 12)
     }
 
     @ViewBuilder

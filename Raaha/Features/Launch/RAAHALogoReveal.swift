@@ -25,7 +25,7 @@ struct RAAHALogoReveal: View {
             .frame(width: 86, height: 86)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay { sweep }
-            .shadow(color: Color.black.opacity(0.22), radius: 10, y: 6)
+            .shadow(color: Theme.shadowTint.opacity(0.22), radius: 10, y: 6)
     }
 
     private var sweep: some View {
@@ -53,7 +53,7 @@ struct RAAHALogoReveal: View {
             .font(.system(size: 36, weight: .black, design: .rounded))
             .tracking(1.8)
             .foregroundStyle(Theme.textPrimary)
-            .shadow(color: Color.black.opacity(0.20), radius: 8, y: 3)
+            .shadow(color: Theme.shadowTint.opacity(0.20), radius: 8, y: 3)
             .opacity(sample.wordmark * (1 - sample.dissolve))
             .offset(y: (1 - sample.wordmark) * 8)
     }

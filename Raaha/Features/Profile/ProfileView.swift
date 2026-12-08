@@ -171,9 +171,9 @@ struct ProfileView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 64, height: 64)
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                             .background(Circle().fill(Theme.surface))
-                            .overlay(Circle().stroke(Theme.divider, lineWidth: 2))
+                            .overlay(Circle().stroke(Theme.border, lineWidth: 2))
 
                         Circle()
                             .fill(Theme.accentGradient)
@@ -200,7 +200,7 @@ struct ProfileView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "bus.fill")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Theme.iconTint)
+                                .foregroundStyle(Theme.accentMuted)
 
                             Text("25")
                                 .font(.system(size: 12, weight: .bold))
@@ -215,8 +215,8 @@ struct ProfileView: View {
                         .background(
                             Capsule()
                                 .fill(Theme.surface)
-                                .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
-                                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+                                .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+                                .shadow(color: Theme.shadowTint.opacity(0.08), radius: 4, x: 0, y: 2)
                         )
                         .padding(.top, 2)
                     }
@@ -256,26 +256,55 @@ struct ProfileView: View {
             HStack(spacing: 12) {
                 Image(systemName: isDarkMode ? "moon.fill" : "sun.max.fill")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .frame(width: 32, height: 32)
                     .background(
                         Circle()
                             .fill(Theme.surfaceElevated)
                             .background(.ultraThinMaterial, in: Circle())
                     )
-                    .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
 
                 Toggle("Dark Mode", isOn: $isDarkMode.animation(.easeInOut(duration: 0.25)))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                    .tint(Theme.accentStart)
+                    .tint(Theme.accent)
                     .accessibilityLabel("Dark Mode")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .profileCard(radius: 24)
+
+            #if DEBUG
+            NavigationLink {
+                ThemePreviewView()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "paintpalette.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Theme.accentSoft))
+                        .overlay(Circle().stroke(Theme.border, lineWidth: 1))
+
+                    Text("Theme Tokens & Contrast")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .profileCard(radius: 24)
+            }
+            .buttonStyle(.plain)
+            #endif
         }
     }
 
@@ -287,14 +316,14 @@ struct ProfileView: View {
             HStack(spacing: 12) {
                 Image(systemName: field.symbol)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .frame(width: 32, height: 32)
                     .background(
                         Circle()
                             .fill(Theme.surfaceElevated)
                             .background(.ultraThinMaterial, in: Circle())
                     )
-                    .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(field.title)
@@ -311,7 +340,7 @@ struct ProfileView: View {
 
                 Image(systemName: "pencil")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
             .padding(.vertical, 10)
         }
@@ -345,7 +374,7 @@ struct ProfileView: View {
     private func modeChip(_ name: String, symbol: String, customAsset: String?) -> some View {
         let isSelected = selectedCommuteModes.contains(name)
         let mode = TransportMode.mode(for: name)
-        let modeColor = mode?.color ?? Theme.iconTint
+        let modeColor = mode?.color ?? Theme.accentMuted
 
         return Button {
             withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
@@ -384,10 +413,10 @@ struct ProfileView: View {
             )
             .overlay(
                 Capsule()
-                    .stroke(isSelected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 1)
+                    .stroke(isSelected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
             )
             .shadow(
-                color: isSelected ? Theme.accentStart.opacity(0.28) : Color.black.opacity(0.04),
+                color: isSelected ? Theme.accent.opacity(0.28) : Theme.shadowTint.opacity(0.04),
                 radius: isSelected ? 8 : 4,
                 x: 0,
                 y: 2
@@ -432,9 +461,9 @@ struct ProfileView: View {
                 .overlay(
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                 )
-                .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -452,7 +481,7 @@ struct ProfileView: View {
             Button(action: edit) {
                 Text("Edit")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
                     .background(
@@ -460,8 +489,8 @@ struct ProfileView: View {
                             .fill(Theme.surfaceElevated)
                             .background(.ultraThinMaterial, in: Capsule())
                     )
-                    .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
-                    .shadow(color: Color.black.opacity(0.04), radius: 3, x: 0, y: 1)
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                    .shadow(color: Theme.shadowTint.opacity(0.04), radius: 3, x: 0, y: 1)
             }
             .buttonStyle(.plain)
         }
@@ -506,7 +535,7 @@ struct ProfileView: View {
             HStack(spacing: 5) {
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.iconTint)
+                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.accentMuted)
 
                 Text(name)
                     .font(.system(size: 12, weight: isSelected ? .bold : .semibold))
@@ -525,10 +554,10 @@ struct ProfileView: View {
             )
             .overlay(
                 Capsule()
-                    .stroke(isSelected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 1)
+                    .stroke(isSelected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
             )
             .shadow(
-                color: isSelected ? Theme.accentStart.opacity(0.28) : Color.black.opacity(0.04),
+                color: isSelected ? Theme.accent.opacity(0.28) : Theme.shadowTint.opacity(0.04),
                 radius: isSelected ? 8 : 4,
                 x: 0,
                 y: 2
@@ -556,7 +585,7 @@ struct ProfileView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .tint(Theme.accentStart)
+                .tint(Theme.accent)
             }
             .padding(14)
             .profileCard(radius: 24)
@@ -583,17 +612,17 @@ struct ProfileView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "rectangle.portrait.and.arrow.right.fill")
                             .font(.raahaSubheadlineMedium)
-                            .foregroundStyle(Theme.statusError)
+                            .foregroundStyle(Theme.danger)
                             .frame(width: 32, height: 32)
                             .background(
                                 Circle()
-                                    .fill(Theme.statusError.opacity(0.15))
+                                    .fill(Theme.danger.opacity(0.15))
                                     .background(.ultraThinMaterial, in: Circle())
                             )
 
                         Text("Logout")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.statusError)
+                            .foregroundStyle(Theme.danger)
 
                         Spacer()
 
@@ -614,14 +643,14 @@ struct ProfileView: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.raahaSubheadlineMedium)
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
                 .frame(width: 32, height: 32)
                 .background(
                     Circle()
                         .fill(Theme.surfaceElevated)
                         .background(.ultraThinMaterial, in: Circle())
                 )
-                .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
@@ -686,7 +715,7 @@ struct EditFieldSheet: View {
         VStack(spacing: 0) {
             // Handle bar
             Capsule()
-                .fill(Theme.divider)
+                .fill(Theme.border)
                 .frame(width: 36, height: 4)
                 .padding(.top, 12)
                 .padding(.bottom, 20)
@@ -696,7 +725,7 @@ struct EditFieldSheet: View {
                 HStack(spacing: 10) {
                     Image(systemName: field.symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
                         .frame(width: 36, height: 36)
                         .background(
                             Circle()
@@ -713,7 +742,7 @@ struct EditFieldSheet: View {
                         dismiss()
                     }
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.accentStart)
+                    .foregroundStyle(Theme.accent)
                 }
 
                 // Text field
@@ -746,7 +775,7 @@ struct EditFieldSheet: View {
                         .fill(Theme.surfaceElevated)
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(isFocused ? Theme.accentStart.opacity(0.75) : Theme.divider, lineWidth: 1.5)
+                                .stroke(isFocused ? Theme.accent.opacity(0.75) : Theme.border, lineWidth: 1.5)
                         )
                 )
             }
@@ -835,7 +864,7 @@ private struct FrequentLocationEditor: View {
                     if let outsideMessage {
                         Label(outsideMessage, systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Theme.statusError)
+                            .foregroundStyle(Theme.danger)
                     }
                     if !results.isEmpty {
                         resultList
@@ -858,7 +887,7 @@ private struct FrequentLocationEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
                         .fontWeight(.semibold)
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
                 }
             }
         }
@@ -868,7 +897,7 @@ private struct FrequentLocationEditor: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
             TextField("Search Chennai", text: $query)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($focusedField, equals: .search)
@@ -924,7 +953,7 @@ private struct FrequentLocationEditor: View {
         MapReader { proxy in
             Map(position: $camera) {
                 Marker(title, systemImage: "mappin", coordinate: coordinate)
-                    .tint(Theme.accentStart)
+                    .tint(Theme.accent)
             }
             .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             .frame(height: 220)
@@ -957,7 +986,7 @@ private struct FrequentLocationEditor: View {
             .fill(Theme.surfaceElevated)
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isFocused ? Theme.accentStart.opacity(0.75) : Theme.divider, lineWidth: 1.5)
+                    .stroke(isFocused ? Theme.accent.opacity(0.75) : Theme.border, lineWidth: 1.5)
             )
     }
 
@@ -1054,9 +1083,9 @@ private extension View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .stroke(Theme.divider, lineWidth: 1.2)
+                            .stroke(Theme.border, lineWidth: 1.2)
                     )
-                    .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 4)
+                    .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, x: 0, y: 4)
             )
     }
 }

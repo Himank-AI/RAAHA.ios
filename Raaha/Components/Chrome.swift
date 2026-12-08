@@ -19,9 +19,9 @@ struct NavyHeader<Content: View>: View {
                     )
                     .overlay(
                         UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                            .stroke(Theme.divider, lineWidth: 1)
+                            .stroke(Theme.border, lineWidth: 1)
                     )
-                    .shadow(color: Color.black.opacity(0.10), radius: 14, x: 0, y: 6)
+                    .shadow(color: Theme.shadowTint.opacity(0.10), radius: 14, x: 0, y: 6)
                     .ignoresSafeArea(edges: .top)
             }
     }
@@ -47,7 +47,7 @@ struct BackButton: View {
                 Circle()
                     .fill(Theme.surface.opacity(0.75))
                 Circle()
-                    .strokeBorder(Theme.divider, lineWidth: 1)
+                    .strokeBorder(Theme.border, lineWidth: 1)
 
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .bold))
@@ -55,7 +55,7 @@ struct BackButton: View {
                     .offset(x: -1)
             }
             .frame(width: 38, height: 38)
-            .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 4)
+            .shadow(color: Theme.shadowTint.opacity(0.10), radius: 8, x: 0, y: 4)
             .contentShape(Circle())
         }
         .buttonStyle(GlassBackButtonStyle())

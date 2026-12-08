@@ -90,10 +90,10 @@ struct RouteSelectionSheet: View {
         .background { sheetBackground }
         .clipShape(shape)
         .overlay {
-            shape.stroke(Theme.divider, lineWidth: 1.15)
+            shape.stroke(Theme.border, lineWidth: 1.15)
         }
         .shadow(
-            color: Color.black.opacity(0.10 + 0.08 * (1 - expansion)),
+            color: Theme.shadowTint.opacity(0.09 + 0.07 * (1 - expansion)),
             radius: 10 + 14 * (1 - expansion),
             x: 0,
             y: 6 + 6 * (1 - expansion)

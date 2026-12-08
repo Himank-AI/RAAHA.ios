@@ -106,7 +106,7 @@ struct SponsoredDiscoverySection: View {
                         .font(.caption2.weight(.semibold))
                 }
                 .font(.raahaSubheadline)
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
             }
             .buttonStyle(.plain)
         }
@@ -138,7 +138,7 @@ struct FeaturedSponsoredCard: View {
                             .lineLimit(1)
                         Text(placement.place.category.title)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                         Text(placement.campaign.summary)
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
@@ -150,7 +150,7 @@ struct FeaturedSponsoredCard: View {
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 12, weight: .bold))
                         }
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
                         .padding(.top, 4)
                     }
                     .padding(14)
@@ -167,9 +167,9 @@ struct FeaturedSponsoredCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 14, y: 7)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 14, y: 7)
         .accessibilityElement(children: .contain)
     }
 
@@ -182,7 +182,7 @@ struct FeaturedSponsoredCard: View {
             .frame(width: geo.size.width, height: 176)
             .overlay(alignment: .bottom) {
                 LinearGradient(
-                    colors: [Color.clear, Color.black.opacity(0.18)],
+                    colors: [Color.clear, Theme.shadowTint.opacity(0.18)],
                     startPoint: .center,
                     endPoint: .bottom
                 )
@@ -273,14 +273,14 @@ struct SponsoredPlaceCard: View {
                             .frame(minHeight: 36, alignment: .topLeading)
                         Text(placement.place.category.title)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.iconTint)
+                            .foregroundStyle(Theme.accentMuted)
                         Text(placement.campaign.summary)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
                         Text("View Details")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Theme.accentStart)
+                            .foregroundStyle(Theme.accent)
                             .padding(.top, 2)
                     }
                     .padding(10)
@@ -303,9 +303,9 @@ struct SponsoredPlaceCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 10, y: 5)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 10, y: 5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(placement.place.name), \(placement.place.category.title), \(placement.isSample ? "sample placement" : "sponsored")")
     }
@@ -335,7 +335,7 @@ struct SponsoredBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
             .background(fill, in: Capsule())
-            .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.6))
+            .overlay(Capsule().stroke(Theme.border, lineWidth: 0.6))
     }
 }
 
@@ -358,7 +358,7 @@ struct SponsoredDisclosureSheet: View {
             if placement.isSample {
                 Text("This is sample inventory for development. It is not a paid campaign.")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 

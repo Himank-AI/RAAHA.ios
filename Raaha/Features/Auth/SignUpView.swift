@@ -19,13 +19,13 @@ struct SignUpView: View {
         if password.isEmpty {
             return (0, "", .clear)
         } else if password.count < 6 {
-            return (1, "Weak", Theme.statusError)
+            return (1, "Weak", Theme.danger)
         } else if password.count < 8 {
-            return (2, "Fair", Theme.statusDelay)
+            return (2, "Fair", Theme.warning)
         } else if password.count < 10 {
-            return (3, "Good", Theme.iconTint)
+            return (3, "Good", Theme.accentMuted)
         } else {
-            return (4, "Strong", Theme.statusOnTime)
+            return (4, "Strong", Theme.success)
         }
     }
 
@@ -56,17 +56,17 @@ struct SignUpView: View {
                         if let error = errorMessage {
                             HStack(spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Theme.statusError)
+                                    .foregroundStyle(Theme.danger)
                                 Text(error)
                                     .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.statusError)
+                                    .foregroundStyle(Theme.danger)
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(Theme.statusError.opacity(0.14))
+                                    .fill(Theme.danger.opacity(0.14))
                             )
                         }
 
@@ -124,9 +124,9 @@ struct SignUpView: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(Theme.divider, lineWidth: 1)
+                                .stroke(Theme.border, lineWidth: 1)
                         )
-                        .shadow(color: Color.black.opacity(0.10), radius: 20, x: 0, y: 10)
+                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 20, x: 0, y: 10)
 
                         // Primary Create Account Button
                         createAccountButton
@@ -190,14 +190,14 @@ struct SignUpView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
 
                 // Phone Input
                 HStack(spacing: 8) {
                     Image(systemName: "phone.fill")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.iconTint)
+                        .foregroundStyle(Theme.accentMuted)
 
                     TextField("98765 43210", text: $phoneNumber)
                         .font(.system(size: 15))
@@ -214,7 +214,7 @@ struct SignUpView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
             }
         }
@@ -227,7 +227,7 @@ struct SignUpView: View {
             HStack(spacing: 4) {
                 ForEach(1...4, id: \.self) { index in
                     Capsule()
-                        .fill(index <= strength.level ? strength.color : Theme.divider)
+                        .fill(index <= strength.level ? strength.color : Theme.border)
                         .frame(height: 4)
                 }
             }
@@ -247,7 +247,7 @@ struct SignUpView: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: agreeToTerms ? "checkmark.square.fill" : "square")
                     .font(.system(size: 18))
-                    .foregroundStyle(agreeToTerms ? Theme.accentStart : Theme.textSecondary)
+                    .foregroundStyle(agreeToTerms ? Theme.accent : Theme.textSecondary)
                     .offset(y: 1)
 
                 Text("I agree to RAAHA's Terms of Service and Privacy Policy for Chennai travel services.")
@@ -284,7 +284,7 @@ struct SignUpView: View {
                         Capsule()
                             .stroke(Theme.onAccent.opacity(0.12), lineWidth: 1)
                     )
-                    .shadow(color: Theme.accentStart.opacity(0.32), radius: 12, x: 0, y: 5)
+                    .shadow(color: Theme.accent.opacity(0.32), radius: 12, x: 0, y: 5)
             )
         }
         .buttonStyle(TactileButtonStyle())
@@ -326,7 +326,7 @@ struct SignUpView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
             }
             .buttonStyle(TactileButtonStyle())
@@ -352,7 +352,7 @@ struct SignUpView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.divider, lineWidth: 1)
+                        .stroke(Theme.border, lineWidth: 1)
                 )
             }
             .buttonStyle(TactileButtonStyle())
@@ -372,7 +372,7 @@ struct SignUpView: View {
                 VStack(spacing: 2) {
                     Text("Sign In")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
 
                     // Hand-drawn curved underline
                     Path { p in
@@ -380,7 +380,7 @@ struct SignUpView: View {
                         p.addQuadCurve(to: CGPoint(x: 48, y: 1), control: CGPoint(x: 24, y: 4))
                     }
                     .stroke(
-                        Theme.accentStart,
+                        Theme.accent,
                         style: StrokeStyle(lineWidth: 2, lineCap: .round)
                     )
                     .frame(width: 48, height: 4)

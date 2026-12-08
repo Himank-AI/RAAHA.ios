@@ -148,11 +148,11 @@ struct AnimatedRouteCard: View {
         .background { SelectedCardFill(isSelected: isSelected, lift: lift) }
         .overlay { cardStroke }
         .shadow(color: shadowColor, radius: shadowRadius, x: 0, y: shadowY)
-        .shadow(color: Theme.accentStart.opacity(glowOpacity), radius: 14, x: 0, y: 0)
+        .shadow(color: Theme.accent.opacity(glowOpacity), radius: 14, x: 0, y: 0)
     }
 
     private var shadowColor: Color {
-        isSelected ? Color.black.opacity(0.14 + 0.08 * lift) : Color.black.opacity(0.08)
+        isSelected ? Theme.shadowTint.opacity(0.12 + 0.08 * lift) : Theme.shadowTint.opacity(0.07)
     }
 
     private var shadowRadius: CGFloat {
@@ -193,8 +193,8 @@ struct AnimatedRouteCard: View {
         shape.stroke(
             LinearGradient(
                 colors: isSelected
-                    ? [Theme.accentStart, Theme.accentEnd]
-                    : [Theme.divider, Theme.divider],
+                    ? [Theme.accent, Theme.accentMuted]
+                    : [Theme.border, Theme.border],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),

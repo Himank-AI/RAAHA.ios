@@ -10,7 +10,7 @@ struct TripPreviewView: View {
 
                 infoCard(
                     symbol: "clock",
-                    symbolTint: Theme.iconTint,
+                    symbolTint: Theme.accentMuted,
                     title: "Expected Travel Time"
                 ) {
                     Text("45–60 min")
@@ -23,7 +23,7 @@ struct TripPreviewView: View {
 
                 infoCard(
                     symbol: "sun.max",
-                    symbolTint: Theme.statusDelay,
+                    symbolTint: Theme.warning,
                     title: "Weather Forecast"
                 ) {
                     Text("Sunny · 34°C")
@@ -36,7 +36,7 @@ struct TripPreviewView: View {
 
                 infoCard(
                     symbol: "exclamationmark.triangle",
-                    symbolTint: Theme.statusError,
+                    symbolTint: Theme.danger,
                     title: "Travel Advisory"
                 ) {
                     Text("Higher crowd density expected during weekend mornings.")
@@ -73,14 +73,14 @@ struct TripPreviewView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 22, height: 22)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                     .frame(width: 48, height: 48)
                     .background(
                         Circle()
                             .fill(Theme.surface)
                             .background(.ultraThinMaterial, in: Circle())
                     )
-                    .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(router.plan.destination)
@@ -98,9 +98,9 @@ struct TripPreviewView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.10), radius: 10, x: 0, y: 5)
+        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 10, x: 0, y: 5)
         .accessibilityElement(children: .combine)
     }
 
@@ -120,7 +120,7 @@ struct TripPreviewView: View {
                         .fill(Theme.surfaceElevated)
                         .background(.ultraThinMaterial, in: Circle())
                 )
-                .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
@@ -139,9 +139,9 @@ struct TripPreviewView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 8, x: 0, y: 4)
         .accessibilityElement(children: .combine)
     }
 }

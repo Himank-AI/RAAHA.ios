@@ -16,7 +16,7 @@ struct TripSavedView: View {
 
             Text(router.plan.destination)
                 .font(.raahaTitle3)
-                .foregroundStyle(Theme.accentStart)
+                .foregroundStyle(Theme.accent)
                 .padding(.top, 8)
 
             Text(router.plan.combinedText)
@@ -36,7 +36,7 @@ struct TripSavedView: View {
                 router.popToRoot()
             }
             .font(.raahaHeadline)
-            .foregroundStyle(Theme.iconTint)
+            .foregroundStyle(Theme.accentMuted)
             .frame(minHeight: 44)
             .padding(.top, 10)
 
@@ -55,7 +55,7 @@ struct TripSavedView: View {
                 .fill(Theme.surfaceElevated.opacity(0.82))
                 .background(.ultraThinMaterial, in: Circle())
                 .frame(width: 210, height: 210)
-                .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
             // Calendar
             ZStack(alignment: .top) {
@@ -64,9 +64,9 @@ struct TripSavedView: View {
                     .frame(width: 130, height: 118)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Theme.divider, lineWidth: 1)
+                            .stroke(Theme.border, lineWidth: 1)
                     )
-                    .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
+                    .shadow(color: Theme.shadowTint.opacity(0.08), radius: 8, x: 0, y: 4)
 
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(Theme.surfaceElevated)
@@ -93,9 +93,9 @@ struct TripSavedView: View {
                 .font(.raahaLargeTitle)
                 .foregroundStyle(Theme.background)
                 .frame(width: 66, height: 66)
-                .background(Circle().fill(Theme.statusOnTime))
+                .background(Circle().fill(Theme.success))
                 .overlay(Circle().stroke(Theme.background, lineWidth: 3))
-                .shadow(color: Theme.statusOnTime.opacity(0.32), radius: 8, x: 0, y: 3)
+                .shadow(color: Theme.success.opacity(0.32), radius: 8, x: 0, y: 3)
                 .offset(x: 52, y: 44)
         }
         .frame(height: 220)
@@ -111,7 +111,7 @@ struct TripSavedView: View {
 
     private var ring: some View {
         Capsule()
-            .fill(Theme.iconTint)
+            .fill(Theme.accentMuted)
             .frame(width: 10, height: 30)
     }
 }

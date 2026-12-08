@@ -147,9 +147,9 @@ struct ExploreView: View {
             )
             .overlay(
                 Capsule()
-                    .stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 1)
+                    .stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
             )
-            .shadow(color: selected ? Theme.accentStart.opacity(0.28) : Color.clear, radius: 8, x: 0, y: 3)
+            .shadow(color: selected ? Theme.accent.opacity(0.28) : Color.clear, radius: 8, x: 0, y: 3)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -159,7 +159,7 @@ struct ExploreView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.raahaSubheadlineMedium)
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
             TextField(
                 "",
                 text: $vm.query,
@@ -189,7 +189,7 @@ struct ExploreView: View {
                 .fill(Theme.surface.opacity(0.84))
                 .background(.regularMaterial, in: Capsule())
         )
-        .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+        .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
     }
 }
 
@@ -296,7 +296,7 @@ private struct PlacesContent: View {
                     } label: {
                         HStack(spacing: 10) {
                             IconPin(size: 18)
-                                .foregroundStyle(Theme.iconTint)
+                                .foregroundStyle(Theme.accentMuted)
                             Text(suggestion)
                                 .font(.raahaSubheadlineMedium)
                                 .foregroundStyle(Theme.textPrimary)
@@ -334,7 +334,7 @@ private struct PlacesContent: View {
                     Spacer()
                     Label("Chennai Only", systemImage: "checkmark.shield.fill")
                         .font(.raahaCaption2)
-                        .foregroundStyle(Theme.statusOnTime)
+                        .foregroundStyle(Theme.success)
                 }
                 ForEach(places) { place in
                     RealNearbySpotRow(place: place) {
@@ -376,7 +376,7 @@ private struct RealNearbySpotRow: View {
             HStack(spacing: 14) {
                 // Real Place Image Thumbnail with fallback
                 PlaceImageView(place: place, style: .thumbnail(size: 54))
-                    .shadow(color: Color.black.opacity(0.14), radius: 4, x: 0, y: 2)
+                    .shadow(color: Theme.shadowTint.opacity(0.14), radius: 4, x: 0, y: 2)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(place.name)
@@ -418,7 +418,7 @@ private struct RealNearbySpotRow: View {
 
                 Image(systemName: "chevron.right")
                     .font(.raahaFootnoteSemibold)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -459,12 +459,12 @@ private struct CategoryFilterChip: View {
             .overlay(
                 Capsule()
                     .stroke(
-                        isSelected ? Theme.onAccent.opacity(0.15) : Theme.divider,
+                        isSelected ? Theme.onAccent.opacity(0.15) : Theme.border,
                         lineWidth: 1
                     )
             )
             .shadow(
-                color: isSelected ? Theme.accentStart.opacity(0.28) : Color.clear,
+                color: isSelected ? Theme.accent.opacity(0.28) : Color.clear,
                 radius: 6, x: 0, y: 2
             )
         }
@@ -482,7 +482,7 @@ private struct CategoryEmptyState: View {
     var body: some View {
         VStack(spacing: 8) {
             IconPin(size: 22)
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
             Text("No places found in this category.")
                 .font(.system(.subheadline).weight(.semibold))
                 .foregroundStyle(Theme.textPrimary)
@@ -547,7 +547,7 @@ private struct AllNearbySheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
                 }
             }
         }
@@ -595,7 +595,7 @@ private struct OutsideChennaiBanner: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "location.slash.fill")
                     .font(.raahaTitle2)
-                    .foregroundStyle(Theme.statusError)
+                    .foregroundStyle(Theme.danger)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("RAAHA is currently available only in Chennai.")
@@ -619,7 +619,7 @@ private struct OutsideChennaiBanner: View {
                 .foregroundStyle(Theme.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(Capsule().fill(Theme.surfaceElevated))
-                .overlay(Capsule().stroke(Theme.divider, lineWidth: 1))
+                .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .padding(.top, 4)
@@ -647,7 +647,7 @@ private struct ChennaiLocalitySelector: View {
                         onSelect(nil)
                     }
                     .font(.raahaCaption)
-                    .foregroundStyle(Theme.iconTint)
+                    .foregroundStyle(Theme.accentMuted)
                 }
             }
 
@@ -675,9 +675,9 @@ private struct ChennaiLocalitySelector: View {
                         )
                         .overlay(
                             Capsule()
-                                .stroke(selected == nil ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 1)
+                                .stroke(selected == nil ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
                         )
-                        .shadow(color: selected == nil ? Theme.accentStart.opacity(0.28) : Color.clear, radius: 6, x: 0, y: 2)
+                        .shadow(color: selected == nil ? Theme.accent.opacity(0.28) : Color.clear, radius: 6, x: 0, y: 2)
                     }
                     .buttonStyle(.plain)
 
@@ -706,9 +706,9 @@ private struct ChennaiLocalitySelector: View {
                             )
                             .overlay(
                                 Capsule()
-                                    .stroke(isCurSelected ? Theme.onAccent.opacity(0.15) : Theme.divider, lineWidth: 1)
+                                    .stroke(isCurSelected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
                             )
-                            .shadow(color: isCurSelected ? Theme.accentStart.opacity(0.28) : Color.clear, radius: 6, x: 0, y: 2)
+                            .shadow(color: isCurSelected ? Theme.accent.opacity(0.28) : Color.clear, radius: 6, x: 0, y: 2)
                         }
                         .buttonStyle(.plain)
                     }
@@ -730,7 +730,7 @@ private struct ChennaiEmptyResultsView: View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
                 IconPin(size: 44)
-                    .foregroundStyle(Theme.statusError)
+                    .foregroundStyle(Theme.danger)
 
                 Text("No places found in Chennai")
                     .font(.raahaHeadline)
@@ -770,7 +770,7 @@ private struct ChennaiEmptyResultsView: View {
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
                                 .background(Capsule().fill(Theme.surfaceElevated))
-                                .overlay(Capsule().stroke(Theme.divider, lineWidth: 0.8))
+                                .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
                             }
                             .buttonStyle(.plain)
                         }
@@ -794,7 +794,7 @@ private struct ErrorBannerView: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "wifi.slash")
-                .foregroundStyle(Theme.statusError)
+                .foregroundStyle(Theme.danger)
             VStack(alignment: .leading, spacing: 2) {
                 Text(message)
                     .font(.raahaFootnote)
@@ -803,7 +803,7 @@ private struct ErrorBannerView: View {
             Spacer()
             Button("Retry", action: retry)
                 .font(.raahaFootnoteSemibold)
-                .foregroundStyle(Theme.accentStart)
+                .foregroundStyle(Theme.accent)
         }
         .padding(14)
         .navyCard(radius: 18)
@@ -818,7 +818,7 @@ private struct LocationDeniedBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "location.slash.fill")
-                .foregroundStyle(Theme.statusError)
+                .foregroundStyle(Theme.danger)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Location access denied")
                     .font(.raahaFootnoteSemibold)
@@ -835,7 +835,7 @@ private struct LocationDeniedBanner: View {
             } label: {
                 Text("Settings")
                     .font(.raahaFootnoteSemibold)
-                    .foregroundStyle(Theme.accentStart)
+                    .foregroundStyle(Theme.accent)
             }
         }
         .padding(14)
@@ -881,7 +881,7 @@ private struct CompactPillStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Capsule().fill(Theme.accentGradient))
             .overlay(Capsule().stroke(Theme.onAccent.opacity(0.15), lineWidth: 1))
-            .shadow(color: Theme.accentStart.opacity(0.28), radius: 6, x: 0, y: 2)
+            .shadow(color: Theme.accent.opacity(0.28), radius: 6, x: 0, y: 2)
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
@@ -938,7 +938,7 @@ private struct PlanAheadCard: View {
                 DatePicker("Date", selection: $router.plan.date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(Theme.accentStart)
+                    .tint(Theme.accent)
                     .foregroundStyle(Theme.textPrimary)
             }
         }
@@ -947,7 +947,7 @@ private struct PlanAheadCard: View {
                 DatePicker("Time", selection: $router.plan.date, displayedComponents: .hourAndMinute)
                     .datePickerStyle(.wheel)
                     .labelsHidden()
-                    .tint(Theme.accentStart)
+                    .tint(Theme.accent)
                     .foregroundStyle(Theme.textPrimary)
             }
         }
@@ -974,14 +974,14 @@ private struct PlanFieldRow<Field: View>: View {
                         .font(.raahaSubheadlineMedium)
                 }
             }
-            .foregroundStyle(Theme.iconTint)
+            .foregroundStyle(Theme.accentMuted)
             .frame(width: 34, height: 34)
             .background(
                 Circle()
                     .fill(Theme.surface)
                     .background(.ultraThinMaterial, in: Circle())
             )
-            .overlay(Circle().stroke(Theme.divider, lineWidth: 1))
+            .overlay(Circle().stroke(Theme.border, lineWidth: 1))
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -1000,7 +1000,7 @@ private struct PlanFieldRow<Field: View>: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
     }
 }
@@ -1015,7 +1015,7 @@ private struct PlanFieldValue: View {
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.raahaSubheadlineMedium)
-                .foregroundStyle(Theme.iconTint)
+                .foregroundStyle(Theme.accentMuted)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
@@ -1025,7 +1025,7 @@ private struct PlanFieldValue: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Theme.divider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         )
         .contentShape(Rectangle())
     }
@@ -1049,10 +1049,10 @@ private struct PickerSheet<Content: View>: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .foregroundStyle(Theme.accentStart)
+                        .foregroundStyle(Theme.accent)
                 }
             }
-            .tint(Theme.accentStart)
+            .tint(Theme.accent)
         }
         .presentationDetents([.medium])
     }

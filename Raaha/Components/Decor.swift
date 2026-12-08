@@ -27,7 +27,7 @@ struct MintWaveBackground: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             CornerWave()
                 .rotation(.degrees(180))
-                .fill(Theme.accentEnd.opacity(0.16))
+                .fill(Theme.accentSoft)
                 .frame(width: 320, height: 360)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }

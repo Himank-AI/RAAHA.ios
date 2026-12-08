@@ -36,7 +36,7 @@ struct InteractiveMapContainer: View {
             }
 
             Marker(destinationTitle, systemImage: "mappin", coordinate: MockData.destination)
-                .tint(segments.last?.mode.color ?? Theme.accentStart)
+                .tint(segments.last?.mode.color ?? Theme.accent)
         }
         .mapStyle(.standard(elevation: .flat))
         .onChange(of: frameToken) { _, token in
@@ -116,7 +116,7 @@ struct CurrentLocationMarker: View {
         ZStack {
             if !reduceMotion {
                 Circle()
-                    .fill(Theme.accentStart.opacity(0.24))
+                    .fill(Theme.accentSoft)
                     .frame(width: 34, height: 34)
                     .scaleEffect(pulse ? 1.65 : 0.72)
                     .opacity(pulse ? 0 : 0.85)
@@ -125,9 +125,9 @@ struct CurrentLocationMarker: View {
             Circle()
                 .fill(Theme.surface)
                 .frame(width: 18, height: 18)
-                .shadow(color: Color.black.opacity(0.22), radius: 3, x: 0, y: 1)
+                .shadow(color: Theme.shadowTint.opacity(0.22), radius: 3, x: 0, y: 1)
             Circle()
-                .fill(Theme.accentStart)
+                .fill(Theme.accent)
                 .frame(width: 11, height: 11)
         }
         .offset(y: reduceMotion ? 0 : (bob ? -1.1 : 1.1))
