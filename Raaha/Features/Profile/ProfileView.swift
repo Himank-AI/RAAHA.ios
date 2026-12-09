@@ -136,71 +136,64 @@ struct ProfileView: View {
 
     // MARK: - Header (Top card from ExploreView / NavyHeader)
     private var header: some View {
-        IndigoHeader {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Profile")
-                    .font(.raahaTitle)
-                    .foregroundStyle(Color.beigeCard)
-                    .accessibilityAddTraits(.isHeader)
+        IndigoHeader(title: "Profile") {
+            HStack(spacing: 16) {
+                // Profile Avatar with verified badge
+                ZStack(alignment: .bottomTrailing) {
+                    Image(systemName: "person.crop.circle.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 64, height: 64)
+                        .foregroundStyle(Color.beigeElevated)
+                        .background(Circle().fill(Color.journeyDarkElevated))
+                        .overlay(Circle().stroke(Color.beigeElevated.opacity(0.45), lineWidth: 2))
 
-                HStack(spacing: 16) {
-                    // Profile Avatar with verified badge
-                    ZStack(alignment: .bottomTrailing) {
-                        Image(systemName: "person.crop.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 64, height: 64)
-                            .foregroundStyle(Color.beigeElevated)
-                            .background(Circle().fill(Color.journeyDarkElevated))
-                            .overlay(Circle().stroke(Color.beigeElevated.opacity(0.45), lineWidth: 2))
-
-                        Circle()
-                            .fill(Color.indigoAccent)
-                            .frame(width: 22, height: 22)
-                            .overlay(
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(Color.white)
-                            )
-                            .overlay(Circle().stroke(Color.beigeCard, lineWidth: 1.5))
-                            .offset(x: 2, y: 2)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(userName)
-                            .font(.raahaTitle2)
-                            .foregroundStyle(Color.beigeCard)
-
-                        Text(userEmail)
-                            .font(.raahaCaption)
-                            .foregroundStyle(Color.beigeElevated)
-
-                        // Trips Taken Pill Badge
-                        HStack(spacing: 6) {
-                            Image(systemName: "bus.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Color.indigoAccent)
-
-                            Text("25")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.indigoAccent)
-
-                            Text("Trips Taken")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Color.indigoTextSecondary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4.5)
-                        .background(
-                            Capsule()
-                                .fill(Color.beigeCard)
-                                .shadow(color: Color.journeyDarkBackground.opacity(0.25), radius: 4, x: 0, y: 2)
+                    Circle()
+                        .fill(Color.indigoAccent)
+                        .frame(width: 22, height: 22)
+                        .overlay(
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Color.white)
                         )
-                        .padding(.top, 2)
-                    }
-
-                    Spacer()
+                        .overlay(Circle().stroke(Color.beigeCard, lineWidth: 1.5))
+                        .offset(x: 2, y: 2)
                 }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(userName)
+                        .font(.raahaTitle2)
+                        .foregroundStyle(Color.beigeCard)
+
+                    Text(userEmail)
+                        .font(.raahaCaption)
+                        .foregroundStyle(Color.beigeElevated)
+
+                    // Trips Taken Pill Badge
+                    HStack(spacing: 6) {
+                        Image(systemName: "bus.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.indigoAccent)
+
+                        Text("25")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Color.indigoAccent)
+
+                        Text("Trips Taken")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Color.indigoTextSecondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(
+                        Capsule()
+                            .fill(Color.beigeCard)
+                            .shadow(color: Color.journeyDarkBackground.opacity(0.25), radius: 4, x: 0, y: 2)
+                    )
+                    .padding(.top, 2)
+                }
+
+                Spacer()
             }
         }
     }

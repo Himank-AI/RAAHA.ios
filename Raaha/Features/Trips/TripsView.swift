@@ -213,19 +213,13 @@ struct TripsHeader: View {
     var reduceMotion: Bool
 
     var body: some View {
-        IndigoHeader {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Trips")
-                        .font(.raahaTitle)
-                        .foregroundStyle(Color.beigeCard)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text("Upcoming plans, saved routes, and recent journeys across Chennai.")
-                        .font(.raahaCaption)
-                        .foregroundStyle(Color.beigeElevated)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        IndigoHeader(title: "Trips") {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Your plans, saved routes, and recent trips")
+                    .font(.raahaCaption)
+                    .foregroundStyle(Color.beigeElevated)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
                 TripsSegmentedControl(
                     selection: $selection,
