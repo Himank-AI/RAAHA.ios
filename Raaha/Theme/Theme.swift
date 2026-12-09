@@ -79,6 +79,49 @@ extension Color {
     static let tealGreen = Color(hex: 0x2A9D8F)
     /// Status Green – Vibrant Neon Lime Green for arrival, live status, verified badges
     static let statusGreen = Color(hex: 0xC6FF00)
+
+    // MARK: - Beige + Indigo palette
+    // Additive tokens: only screens that opt in (currently Profile) use them,
+    // so the existing oceanic screens are unchanged.
+
+    /// Primary background — Warm beige #F3EEE4
+    static let beigePrimaryBackground = Color(hex: 0xF3EEE4)
+    /// Secondary background — Soft beige #F9F6F0
+    static let beigeSecondaryBackground = Color(hex: 0xF9F6F0)
+    /// Card — Light beige #F9F6F0
+    static let beigeCard = Color(hex: 0xF9F6F0)
+    /// Elevated surfaces / inputs — Deeper beige #E5DCCB
+    static let beigeElevated = Color(hex: 0xE5DCCB)
+    /// Divider / border — Soft beige #EBE4D6
+    static let beigeDivider = Color(hex: 0xEBE4D6)
+
+    /// Secondary accent — Indigo #4338CA
+    static let indigoAccent = Color(hex: 0x4338CA)
+    /// Soft indigo fill — Indigo #4338CA @ 12%
+    static let indigoSoftFill = Color(hex: 0x4338CA, opacity: 0.12)
+    /// Muted indigo — Slate indigo #6366A0
+    static let indigoMuted = Color(hex: 0x6366A0)
+
+    /// Primary text — Deep indigo #1E1B4B
+    static let indigoTextPrimary = Color(hex: 0x1E1B4B)
+    /// Secondary text — Muted indigo-gray #5B5A7A
+    static let indigoTextSecondary = Color(hex: 0x5B5A7A)
+    /// Tertiary text — Soft indigo-gray #8B89A6
+    static let indigoTextTertiary = Color(hex: 0x8B89A6)
+
+    /// Live Journey (dark) background — #1E1B4B
+    static let journeyDarkBackground = Color(hex: 0x1E1B4B)
+    /// Live Journey (dark) elevated surface — #2E2A5A
+    static let journeyDarkElevated = Color(hex: 0x2E2A5A)
+
+    // Transport modes (Beige + Indigo palette)
+    static let paletteWalk = Color(hex: 0x4F8A7A)
+    static let paletteBike = Color(hex: 0x6366A0)
+    static let paletteAuto = Color(hex: 0xC4A35A)
+    static let paletteBus = Color(hex: 0x5B7FA6)
+    static let paletteCab = Color(hex: 0x7A6A9A)
+    static let paletteTrain = Color(hex: 0x4A5F8C)
+    static let paletteMetro = Color(hex: 0x4338CA)
 }
 
 // MARK: - Typography (SF Pro via the system font, Dynamic Type text styles)

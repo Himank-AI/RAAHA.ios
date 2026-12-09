@@ -4,9 +4,7 @@ import SwiftUI
 struct ProfileView: View {
     // MARK: - State
     @Environment(AppRouter.self) private var router
-    @Environment(AdImpressionTracker.self) private var ads
     @State private var selectedCommuteModes: Set<String> = ["Bus"]
-    @State private var selectedInterests: Set<String> = ["Beaches", "Heritage", "Food"]
     @State private var showLogoutDialog: Bool = false
 
     // Edit Profile state
@@ -65,15 +63,6 @@ struct ProfileView: View {
         ("Metro", "train.side.front.car", "icon_metro")
     ]
 
-    private let interests: [(name: String, symbol: String)] = [
-        ("Beaches", "beach.umbrella"),
-        ("Mountains", "mountain.2"),
-        ("Heritage", "building.columns"),
-        ("Food", "fork.knife"),
-        ("Adventure", "tent.fill"),
-        ("Nature", "leaf")
-    ]
-
     var body: some View {
         VStack(spacing: 0) {
             // Top card from ExploreView (NavyHeader)
@@ -90,13 +79,7 @@ struct ProfileView: View {
                     // 2. Saved Chennai Places Group
                     savedPlacesSection
 
-                    // 3. Discovery Interests Group
-                    travelInterestsSection
-
-                    // 4. Sponsored discovery preference
-                    sponsoredDiscoverySection
-
-                    // 5. Transit & Support Group
+                    // 3. Transit & Support Group
                     transitSupportSection
 
                     // Version Footer
@@ -108,7 +91,7 @@ struct ProfileView: View {
             }
             .contentMargins(.bottom, 20, for: .scrollContent)
         }
-        .raahaScreenBackground()
+        .background(Color.beigePrimaryBackground.ignoresSafeArea())
         .navyHeaderChrome()
         .confirmationDialog(
             "Log out of RAAHA?",
@@ -153,11 +136,11 @@ struct ProfileView: View {
 
     // MARK: - Header (Top card from ExploreView / NavyHeader)
     private var header: some View {
-        NavyHeader {
+        ProfileIndigoHeader {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Profile")
                     .font(.raahaTitle)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.beigeCard)
                     .accessibilityAddTraits(.isHeader)
 
                 HStack(spacing: 16) {
@@ -167,57 +150,51 @@ struct ProfileView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 64, height: 64)
-                            .foregroundStyle(Color.lightSkyBlue)
-                            .background(Circle().fill(Color.white.opacity(0.12)))
-                            .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 2))
+                            .foregroundStyle(Color.beigeElevated)
+                            .background(Circle().fill(Color.journeyDarkElevated))
+                            .overlay(Circle().stroke(Color.beigeElevated.opacity(0.45), lineWidth: 2))
 
                         Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.brightBlue, Color.electricBlue],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .fill(Color.indigoAccent)
                             .frame(width: 22, height: 22)
                             .overlay(
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 10, weight: .bold))
                                     .foregroundStyle(Color.white)
                             )
-                            .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                            .overlay(Circle().stroke(Color.beigeCard, lineWidth: 1.5))
                             .offset(x: 2, y: 2)
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(userName)
                             .font(.raahaTitle2)
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Color.beigeCard)
 
                         Text(userEmail)
                             .font(.raahaCaption)
-                            .foregroundStyle(Color(hex: 0xBDD8E9))
+                            .foregroundStyle(Color.beigeElevated)
 
                         // Trips Taken Pill Badge
                         HStack(spacing: 6) {
                             Image(systemName: "bus.fill")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Color(hex: 0x2A90D4))
+                                .foregroundStyle(Color.indigoAccent)
 
                             Text("25")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color(hex: 0x2A90D4))
+                                .foregroundStyle(Color.indigoAccent)
 
                             Text("Trips Taken")
                                 .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Color.midnightBlue.opacity(0.75))
+                                .foregroundStyle(Color.indigoTextSecondary)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4.5)
                         .background(
                             Capsule()
-                                .fill(Color.white)
-                                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+                                .fill(Color.beigeCard)
+                                .shadow(color: Color.journeyDarkBackground.opacity(0.25), radius: 4, x: 0, y: 2)
                         )
                         .padding(.top, 2)
                     }
@@ -236,11 +213,11 @@ struct ProfileView: View {
             VStack(spacing: 0) {
                 editRow(field: .name, value: userName)
 
-                HairlineDivider(color: Color(hex: 0x49769F).opacity(0.12))
+                HairlineDivider(color: Color.beigeDivider)
 
                 editRow(field: .email, value: userEmail)
 
-                HairlineDivider(color: Color(hex: 0x49769F).opacity(0.12))
+                HairlineDivider(color: Color.beigeDivider)
 
                 editRow(field: .phone, value: userPhone)
             }
@@ -257,23 +234,22 @@ struct ProfileView: View {
             HStack(spacing: 12) {
                 Image(systemName: field.symbol)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x2A90D4))
+                    .foregroundStyle(Color.indigoAccent)
                     .frame(width: 32, height: 32)
                     .background(
                         Circle()
-                            .fill(Color(hex: 0x2A90D4).opacity(0.10))
-                            .background(.ultraThinMaterial, in: Circle())
+                            .fill(Color.indigoSoftFill)
                     )
-                    .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: 1))
+                    
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(field.title)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color(hex: 0x49769F))
+                        .foregroundStyle(Color.indigoTextSecondary)
 
                     Text(value)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.midnightBlue)
+                        .foregroundStyle(Color.indigoTextPrimary)
                         .lineLimit(1)
                 }
 
@@ -281,7 +257,7 @@ struct ProfileView: View {
 
                 Image(systemName: "pencil")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x2A90D4))
+                    .foregroundStyle(Color.indigoAccent)
             }
             .padding(.vertical, 10)
         }
@@ -296,7 +272,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Select your preferred Chennai transit options:")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x49769F))
+                    .foregroundStyle(Color.indigoTextSecondary)
 
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
@@ -315,7 +291,7 @@ struct ProfileView: View {
     private func modeChip(_ name: String, symbol: String, customAsset: String?) -> some View {
         let isSelected = selectedCommuteModes.contains(name)
         let mode = TransportMode.mode(for: name)
-        let modeColor = mode?.color ?? Color.steelBlue
+        let modeColor = mode?.paletteColor ?? Color.indigoMuted
 
         return Button {
             withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
@@ -333,37 +309,32 @@ struct ProfileView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 15, height: 15)
+                        .foregroundStyle(isSelected ? Color.white : modeColor)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isSelected ? Color.white : modeColor)
                 }
                 Text(name)
                     .font(.system(size: 13, weight: isSelected ? .bold : .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? Color.white : modeColor)
+            .foregroundStyle(isSelected ? Color.white : Color.indigoTextPrimary)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(
                 Capsule()
                     .fill(
                         isSelected
-                        ? AnyShapeStyle(
-                            LinearGradient(
-                                colors: [Color.brightBlue, Color.electricBlue],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        : AnyShapeStyle(Color.white.opacity(0.85))
+                        ? AnyShapeStyle(Color.indigoAccent)
+                        : AnyShapeStyle(Color.beigePrimaryBackground)
                     )
-                    .background(.ultraThinMaterial, in: Capsule())
             )
             .overlay(
                 Capsule()
-                    .stroke(isSelected ? Color.white.opacity(0.55) : Color.white.opacity(0.90), lineWidth: 1)
+                    .stroke(isSelected ? Color.indigoAccent : Color.beigeElevated, lineWidth: 1)
             )
             .shadow(
-                color: isSelected ? Color.electricBlue.opacity(0.35) : Color.black.opacity(0.04),
+                color: isSelected ? Color.indigoAccent.opacity(0.25) : Color.journeyDarkBackground.opacity(0.04),
                 radius: isSelected ? 8 : 4,
                 x: 0,
                 y: 2
@@ -383,16 +354,16 @@ struct ProfileView: View {
                     symbol: "house.fill",
                     title: "Home",
                     detail: homeLocation.detail,
-                    color: Color(hex: 0x4EA8DE)
+                    color: Color.indigoAccent
                 ) {
                     editingPlace = .home
                 }
-                HairlineDivider(color: Color(hex: 0x49769F).opacity(0.12))
+                HairlineDivider(color: Color.beigeDivider)
                 placeRow(
                     symbol: "briefcase.fill",
                     title: "Workplace",
                     detail: workLocation.detail,
-                    color: Color(hex: 0x2A82BE)
+                    color: Color.indigoMuted
                 ) {
                     editingPlace = .workplace
                 }
@@ -416,11 +387,11 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color.midnightBlue)
+                    .foregroundStyle(Color.indigoTextPrimary)
 
                 Text(detail)
                     .font(.system(size: 12))
-                    .foregroundStyle(Color(hex: 0x49769F))
+                    .foregroundStyle(Color.indigoTextSecondary)
                     .lineLimit(2)
             }
 
@@ -429,121 +400,14 @@ struct ProfileView: View {
             Button(action: edit) {
                 Text("Edit")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x2A90D4))
+                    .foregroundStyle(Color.indigoAccent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(
-                        Capsule()
-                            .fill(Color.white.opacity(0.85))
-                            .background(.ultraThinMaterial, in: Capsule())
-                    )
-                    .overlay(Capsule().stroke(Color.white.opacity(0.9), lineWidth: 1))
-                    .shadow(color: Color.black.opacity(0.04), radius: 3, x: 0, y: 1)
+                    .background(Capsule().fill(Color.indigoSoftFill))
             }
             .buttonStyle(.plain)
         }
         .padding(.vertical, 10)
-    }
-
-    // MARK: - Discovery Interests Section
-    private var travelInterestsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Discovery Interests")
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Customize your Chennai Explore recommendations:")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x49769F))
-
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-                    spacing: 8
-                ) {
-                    ForEach(interests, id: \.name) { item in
-                        interestChip(item.name, symbol: item.symbol)
-                    }
-                }
-            }
-            .padding(14)
-            .profileCard(radius: 24)
-        }
-    }
-
-    private func interestChip(_ name: String, symbol: String) -> some View {
-        let isSelected = selectedInterests.contains(name)
-        return Button {
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
-                if isSelected {
-                    selectedInterests.remove(name)
-                } else {
-                    selectedInterests.insert(name)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(isSelected ? Color.white : Color(hex: 0x2A90D4))
-
-                Text(name)
-                    .font(.system(size: 12, weight: isSelected ? .bold : .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isSelected ? Color.white : Color.midnightBlue)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(
-                Capsule()
-                    .fill(
-                        isSelected
-                        ? AnyShapeStyle(
-                            LinearGradient(
-                                colors: [Color.brightBlue, Color.electricBlue],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        : AnyShapeStyle(Color.white.opacity(0.85))
-                    )
-                    .background(.ultraThinMaterial, in: Capsule())
-            )
-            .overlay(
-                Capsule()
-                    .stroke(isSelected ? Color.white.opacity(0.55) : Color.white.opacity(0.90), lineWidth: 1)
-            )
-            .shadow(
-                color: isSelected ? Color.electricBlue.opacity(0.35) : Color.black.opacity(0.04),
-                radius: isSelected ? 8 : 4,
-                x: 0,
-                y: 2
-            )
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: isSelected)
-    }
-
-    // MARK: - Sponsored discovery
-    private var sponsoredDiscoverySection: some View {
-        @Bindable var tracker = ads
-        return VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Sponsored discovery")
-
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle(isOn: $tracker.sponsoredDiscoveryEnabled) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Show sponsored discovery")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.midnightBlue)
-                        Text("Turns sponsored events and place placements on or off. Samples stay labelled, and hiding one placement keeps it hidden on this device.")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color(hex: 0x49769F))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .tint(Color(hex: 0x176487))
-            }
-            .padding(14)
-            .profileCard(radius: 24)
-        }
     }
 
     // MARK: - Transit & Support Section
@@ -558,7 +422,7 @@ struct ProfileView: View {
                     trailing: "Guide"
                 )
 
-                HairlineDivider(color: Color(hex: 0x49769F).opacity(0.12))
+                HairlineDivider(color: Color.beigeDivider)
 
                 Button {
                     showLogoutDialog = true
@@ -571,7 +435,6 @@ struct ProfileView: View {
                             .background(
                                 Circle()
                                     .fill(Color.strawberry.opacity(0.15))
-                                    .background(.ultraThinMaterial, in: Circle())
                             )
 
                         Text("Logout")
@@ -582,7 +445,7 @@ struct ProfileView: View {
 
                         Image(systemName: "chevron.right")
                             .font(.raahaCaption)
-                            .foregroundStyle(Color(hex: 0x49769F).opacity(0.5))
+                            .foregroundStyle(Color.indigoTextTertiary)
                     }
                     .padding(.vertical, 10)
                 }
@@ -597,28 +460,27 @@ struct ProfileView: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.raahaSubheadlineMedium)
-                .foregroundStyle(Color(hex: 0x2A90D4))
+                .foregroundStyle(Color.indigoAccent)
                 .frame(width: 32, height: 32)
                 .background(
                     Circle()
-                        .fill(Color.white.opacity(0.85))
-                        .background(.ultraThinMaterial, in: Circle())
+                        .fill(Color.indigoSoftFill)
                 )
-                .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: 1))
+                
 
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.midnightBlue)
+                .foregroundStyle(Color.indigoTextPrimary)
 
             Spacer()
 
             Text(trailing)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color(hex: 0x49769F))
+                .foregroundStyle(Color.indigoTextSecondary)
 
             Image(systemName: "chevron.right")
                 .font(.raahaCaption)
-                .foregroundStyle(Color(hex: 0x49769F).opacity(0.5))
+                .foregroundStyle(Color.indigoTextTertiary)
         }
         .padding(.vertical, 10)
     }
@@ -627,7 +489,7 @@ struct ProfileView: View {
     private func sectionTitle(title: String) -> some View {
         Text(title)
             .font(.system(size: 17, weight: .bold, design: .rounded))
-            .foregroundStyle(Color.midnightBlue)
+            .foregroundStyle(Color.indigoTextPrimary)
             .padding(.leading, 4)
     }
 
@@ -636,10 +498,10 @@ struct ProfileView: View {
         VStack(spacing: 4) {
             Text("RAAHA Chennai • Multimodal Urban Transit")
                 .font(.raahaCaption)
-                .foregroundStyle(Color(hex: 0x6B7280))
+                .foregroundStyle(Color.indigoTextTertiary)
             Text("Version 1.0.0 (Build 50) • Native SwiftUI")
                 .font(.raahaCaption2)
-                .foregroundStyle(Color(hex: 0x6B7280))
+                .foregroundStyle(Color.indigoTextTertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
@@ -669,7 +531,7 @@ struct EditFieldSheet: View {
         VStack(spacing: 0) {
             // Handle bar
             Capsule()
-                .fill(Color(hex: 0xC7D6E3))
+                .fill(Color.beigeElevated)
                 .frame(width: 36, height: 4)
                 .padding(.top, 12)
                 .padding(.bottom, 20)
@@ -679,16 +541,16 @@ struct EditFieldSheet: View {
                 HStack(spacing: 10) {
                     Image(systemName: field.symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0x2A90D4))
+                        .foregroundStyle(Color.indigoAccent)
                         .frame(width: 36, height: 36)
                         .background(
                             Circle()
-                                .fill(Color(hex: 0x2A90D4).opacity(0.10))
+                                .fill(Color.indigoSoftFill)
                         )
 
                     Text("Edit \(field.title)")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.midnightBlue)
+                        .foregroundStyle(Color.indigoTextPrimary)
 
                     Spacer()
 
@@ -696,14 +558,14 @@ struct EditFieldSheet: View {
                         dismiss()
                     }
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x2A90D4))
+                    .foregroundStyle(Color.indigoAccent)
                 }
 
                 // Text field
                 HStack(spacing: 10) {
                     TextField(field.title, text: binding)
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color.midnightBlue)
+                        .foregroundStyle(Color.indigoTextPrimary)
                         .keyboardType(field.keyboardType)
                         .autocorrectionDisabled(field == .email || field == .phone)
                         .textInputAutocapitalization(field == .name ? .words : .never)
@@ -716,7 +578,7 @@ struct EditFieldSheet: View {
                             binding.wrappedValue = ""
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(Color(hex: 0xABBDCC))
+                                .foregroundStyle(Color.indigoTextTertiary)
                                 .font(.system(size: 16))
                         }
                         .buttonStyle(.plain)
@@ -726,10 +588,10 @@ struct EditFieldSheet: View {
                 .padding(.vertical, 13)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color(hex: 0xEEF4F9))
+                        .fill(Color.beigeElevated)
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(isFocused ? Color(hex: 0x2A90D4).opacity(0.6) : Color.clear, lineWidth: 1.5)
+                                .stroke(isFocused ? Color.indigoAccent.opacity(0.6) : Color.clear, lineWidth: 1.5)
                         )
                 )
             }
@@ -737,7 +599,7 @@ struct EditFieldSheet: View {
 
             Spacer()
         }
-        .background(Color.white)
+        .background(Color.beigeCard)
         .onAppear { isFocused = true }
     }
 }
@@ -830,18 +692,18 @@ private struct FrequentLocationEditor: View {
                 .padding(20)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.white)
+            .background(Color.beigeCard)
             .navigationTitle("Edit \(title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                        .foregroundStyle(Color(hex: 0x2A90D4))
+                        .foregroundStyle(Color.indigoAccent)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
                         .fontWeight(.semibold)
-                        .foregroundStyle(Color(hex: 0x2A90D4))
+                        .foregroundStyle(Color.indigoAccent)
                 }
             }
         }
@@ -851,7 +713,7 @@ private struct FrequentLocationEditor: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color(hex: 0x49769F))
+                .foregroundStyle(Color.indigoTextSecondary)
             TextField("Search Chennai", text: $query)
                 .focused($focusedField, equals: .search)
                 .textInputAutocapitalization(.words)
@@ -863,7 +725,7 @@ private struct FrequentLocationEditor: View {
                     results = []
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color(hex: 0xABBDCC))
+                        .foregroundStyle(Color.indigoTextTertiary)
                 }
                 .buttonStyle(.plain)
             }
@@ -883,11 +745,11 @@ private struct FrequentLocationEditor: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name ?? "Place")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.midnightBlue)
-                        if let subtitle = item.placemark.title, subtitle != item.name {
+                            .foregroundStyle(Color.indigoTextPrimary)
+                        if let subtitle = item.raahaAddressLine, subtitle != item.name {
                             Text(subtitle)
                                 .font(.system(size: 12))
-                                .foregroundStyle(Color(hex: 0x49769F))
+                                .foregroundStyle(Color.indigoTextSecondary)
                                 .lineLimit(1)
                         }
                     }
@@ -896,7 +758,7 @@ private struct FrequentLocationEditor: View {
                 }
                 .buttonStyle(.plain)
                 if index < shown.count - 1 {
-                    Divider()
+                    HairlineDivider(color: Color.beigeDivider)
                 }
             }
         }
@@ -906,7 +768,7 @@ private struct FrequentLocationEditor: View {
         MapReader { proxy in
             Map(position: $camera) {
                 Marker(title, systemImage: "mappin", coordinate: coordinate)
-                    .tint(Color(hex: 0x2A90D4))
+                    .tint(Color.indigoAccent)
             }
             .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             .frame(height: 220)
@@ -923,10 +785,10 @@ private struct FrequentLocationEditor: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x49769F))
+                .foregroundStyle(Color.indigoTextSecondary)
             TextField(prompt, text: text)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Color.midnightBlue)
+                .foregroundStyle(Color.indigoTextPrimary)
                 .focused($focusedField, equals: field)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 13)
@@ -936,10 +798,10 @@ private struct FrequentLocationEditor: View {
 
     private func fieldSurface(isFocused: Bool) -> some View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(Color(hex: 0xEEF4F9))
+            .fill(Color.beigeElevated)
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isFocused ? Color(hex: 0x2A90D4).opacity(0.6) : Color.clear, lineWidth: 1.5)
+                    .stroke(isFocused ? Color.indigoAccent.opacity(0.6) : Color.clear, lineWidth: 1.5)
             )
     }
 
@@ -960,7 +822,7 @@ private struct FrequentLocationEditor: View {
         guard let response = try? await MKLocalSearch(request: request).start() else { return }
         guard !Task.isCancelled else { return }
         results = response.mapItems.filter {
-            ChennaiServiceArea.shared.contains(coordinate: $0.placemark.coordinate)
+            ChennaiServiceArea.shared.contains(coordinate: $0.raahaCoordinate)
         }
         if results.isEmpty {
             outsideMessage = "No matching places inside Chennai."
@@ -968,8 +830,8 @@ private struct FrequentLocationEditor: View {
     }
 
     private func choose(_ item: MKMapItem) {
-        let next = item.placemark.coordinate
-        let label = item.placemark.title ?? item.name ?? address
+        let next = item.raahaCoordinate
+        let label = item.raahaAddressLine ?? item.name ?? address
         select(next, address: label)
         query = ""
         results = []
@@ -999,13 +861,21 @@ private struct FrequentLocationEditor: View {
 
     private func reverseGeocode(_ next: CLLocationCoordinate2D) async {
         let location = CLLocation(latitude: next.latitude, longitude: next.longitude)
-        guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first else { return }
-        let line = [placemark.name, placemark.locality]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-        let unique = line.reduce(into: [String]()) { partial, part in
-            if !partial.contains(part) { partial.append(part) }
+        let line: [String]
+        if #available(iOS 26.0, *) {
+            // MapKit reverse geocoding replaces the deprecated CLGeocoder on iOS 26+.
+            guard let request = MKReverseGeocodingRequest(location: location),
+                  let item = try? await request.mapItems.first else { return }
+            line = [item.name, item.addressRepresentations?.cityName].compactMap { $0 }
+        } else {
+            guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first else { return }
+            line = [placemark.name, placemark.locality].compactMap { $0 }
         }
+        let unique = line
+            .filter { !$0.isEmpty }
+            .reduce(into: [String]()) { partial, part in
+                if !partial.contains(part) { partial.append(part) }
+            }
         if !unique.isEmpty {
             address = unique.joined(separator: ", ")
         }
@@ -1023,28 +893,62 @@ private struct FrequentLocationEditor: View {
     }
 }
 
-// MARK: - Profile Card Surface Extension
+// MARK: - Profile Card Surface Extension (Beige + Indigo)
 private extension View {
     func profileCard(radius: CGFloat = 24) -> some View {
         self
             .background(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Color.white.opacity(0.70))
-                    .background(
-                        .ultraThinMaterial,
-                        in: RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    )
+                    .fill(Color.beigeCard)
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .stroke(Color.white.opacity(0.85), lineWidth: 1.2)
+                            .stroke(Color.beigeDivider, lineWidth: 1)
                     )
-                    .shadow(color: Color(hex: 0x49769F).opacity(0.12), radius: 12, x: 0, y: 4)
+                    .shadow(color: Color.journeyDarkBackground.opacity(0.06), radius: 12, x: 0, y: 4)
             )
+    }
+}
+
+// MARK: - Profile Header (deep indigo, from the Live Journey dark surfaces)
+private struct ProfileIndigoHeader<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.journeyDarkBackground, Color.journeyDarkElevated],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .shadow(color: Color.journeyDarkBackground.opacity(0.18), radius: 14, x: 0, y: 6)
+                    .ignoresSafeArea(edges: .top)
+            }
+    }
+}
+
+// MARK: - Transport colours (Beige + Indigo palette)
+private extension TransportMode {
+    var paletteColor: Color {
+        switch self {
+        case .walk:      return .paletteWalk
+        case .bike:      return .paletteBike
+        case .auto:      return .paletteAuto
+        case .bus:       return .paletteBus
+        case .cab, .car: return .paletteCab
+        case .train:     return .paletteTrain
+        case .metro:     return .paletteMetro
+        }
     }
 }
 
 #Preview {
     ProfileView()
         .environment(AppRouter())
-        .environment(AdImpressionTracker.shared)
 }

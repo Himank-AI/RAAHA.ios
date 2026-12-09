@@ -188,6 +188,15 @@ extension MKMapItem {
         }
     }
 
+    /// One-line address using `MKAddress` on iOS 26+, with placemark fallback for earlier OS versions.
+    var raahaAddressLine: String? {
+        if #available(iOS 26.0, *) {
+            address?.shortAddress ?? address?.fullAddress
+        } else {
+            placemark.title
+        }
+    }
+
     /// Creates an `MKMapItem` without relying on deprecated placemark APIs when running on iOS 26+.
     static func raahaItem(coordinate: CLLocationCoordinate2D, name: String? = nil) -> MKMapItem {
         let item: MKMapItem
