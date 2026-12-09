@@ -747,7 +747,7 @@ struct SavedJourneyCard: View {
                         .clipped()
 
                     Button(action: onToggleBookmark) {
-                        Image(systemName: journey.isBookmarked ? "bookmark.fill" : "bookmark")
+                        Image(systemName: journey.isBookmarked ? "heart.fill" : "heart")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Color.indigoAccent)
                             .contentTransition(.symbolEffect(.replace))
@@ -759,7 +759,7 @@ struct SavedJourneyCard: View {
                     .buttonStyle(.plain)
                     .padding(8)
                     .sensoryFeedback(.impact(weight: .light), trigger: journey.isBookmarked)
-                    .accessibilityLabel(journey.isBookmarked ? "Remove bookmark" : "Save journey")
+                    .accessibilityLabel(journey.isBookmarked ? "Remove from saved" : "Save journey")
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
