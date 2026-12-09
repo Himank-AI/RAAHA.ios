@@ -484,3 +484,36 @@ struct RaahaScreenBackground: View {
         .allowsHitTesting(false)
     }
 }
+
+// MARK: - Beige + Indigo helpers
+
+extension TransportMode {
+    /// Transport colour from the Beige + Indigo palette.
+    var paletteColor: Color {
+        switch self {
+        case .walk:      return .paletteWalk
+        case .bike:      return .paletteBike
+        case .auto:      return .paletteAuto
+        case .bus:       return .paletteBus
+        case .cab, .car: return .paletteCab
+        case .train:     return .paletteTrain
+        case .metro:     return .paletteMetro
+        }
+    }
+}
+
+extension View {
+    /// Flat light-beige card with a soft-beige border (Beige + Indigo palette).
+    func paletteCard(radius: CGFloat = 24) -> some View {
+        self
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(Color.beigeCard)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .stroke(Color.beigeDivider, lineWidth: 1)
+                    )
+                    .shadow(color: Color.journeyDarkBackground.opacity(0.06), radius: 12, x: 0, y: 4)
+            )
+    }
+}

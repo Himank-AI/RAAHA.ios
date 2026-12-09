@@ -136,7 +136,7 @@ struct ProfileView: View {
 
     // MARK: - Header (Top card from ExploreView / NavyHeader)
     private var header: some View {
-        ProfileIndigoHeader {
+        IndigoHeader {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Profile")
                     .font(.raahaTitle)
@@ -222,7 +222,7 @@ struct ProfileView: View {
                 editRow(field: .phone, value: userPhone)
             }
             .padding(.horizontal, 14)
-            .profileCard(radius: 24)
+            .paletteCard(radius: 24)
         }
     }
 
@@ -284,7 +284,7 @@ struct ProfileView: View {
                 }
             }
             .padding(14)
-            .profileCard(radius: 24)
+            .paletteCard(radius: 24)
         }
     }
 
@@ -369,7 +369,7 @@ struct ProfileView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .profileCard(radius: 24)
+            .paletteCard(radius: 24)
         }
     }
 
@@ -452,7 +452,7 @@ struct ProfileView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 14)
-            .profileCard(radius: 24)
+            .paletteCard(radius: 24)
         }
     }
 
@@ -890,61 +890,6 @@ private struct FrequentLocationEditor: View {
             longitude: coordinate.longitude
         )
         dismiss()
-    }
-}
-
-// MARK: - Profile Card Surface Extension (Beige + Indigo)
-private extension View {
-    func profileCard(radius: CGFloat = 24) -> some View {
-        self
-            .background(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Color.beigeCard)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .stroke(Color.beigeDivider, lineWidth: 1)
-                    )
-                    .shadow(color: Color.journeyDarkBackground.opacity(0.06), radius: 12, x: 0, y: 4)
-            )
-    }
-}
-
-// MARK: - Profile Header (deep indigo, from the Live Journey dark surfaces)
-private struct ProfileIndigoHeader<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        content
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.journeyDarkBackground, Color.journeyDarkElevated],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .shadow(color: Color.journeyDarkBackground.opacity(0.18), radius: 14, x: 0, y: 6)
-                    .ignoresSafeArea(edges: .top)
-            }
-    }
-}
-
-// MARK: - Transport colours (Beige + Indigo palette)
-private extension TransportMode {
-    var paletteColor: Color {
-        switch self {
-        case .walk:      return .paletteWalk
-        case .bike:      return .paletteBike
-        case .auto:      return .paletteAuto
-        case .bus:       return .paletteBus
-        case .cab, .car: return .paletteCab
-        case .train:     return .paletteTrain
-        case .metro:     return .paletteMetro
-        }
     }
 }
 

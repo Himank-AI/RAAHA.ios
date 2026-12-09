@@ -36,6 +36,32 @@ struct NavyHeader<Content: View>: View {
     }
 }
 
+// MARK: - Indigo header (Beige + Indigo palette tab roots)
+
+/// Deep indigo header built from the Live Journey dark surfaces (#1E1B4B → #2E2A5A).
+struct IndigoHeader<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.journeyDarkBackground, Color.journeyDarkElevated],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .shadow(color: Color.journeyDarkBackground.opacity(0.18), radius: 14, x: 0, y: 6)
+                    .ignoresSafeArea(edges: .top)
+            }
+    }
+}
+
 // MARK: - Back button (Unified Frosted Glass Circular Back Button)
 
 struct BackButton: View {
