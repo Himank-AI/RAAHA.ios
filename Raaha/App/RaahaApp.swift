@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 @main
 struct RaahaApp: App {
@@ -40,7 +41,7 @@ struct RootView: View {
             .accessibilityHidden(launch.isPresenting)
 
             if launch.isPresenting {
-                RAAHACinematicLaunchView(manager: launch)
+                VideoSplashView(manager: launch)
                     .transition(.opacity)
                     .zIndex(1)
             }
