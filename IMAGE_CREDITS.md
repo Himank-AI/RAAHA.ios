@@ -25,3 +25,11 @@ The Saved Journeys photographs are original files from Wikimedia Commons. They a
 - Licence: Creative Commons Attribution 4.0 International
 - Licence URL: https://creativecommons.org/licenses/by/4.0
 - Attribution: “Besant Nagar Beach Chennai india” by N. Vivekananthamoorthy, via Wikimedia Commons, licensed under CC BY 4.0.
+
+## Phoenix Marketcity, Velachery
+
+- Destination: Phoenix Marketcity, Velachery, Chennai
+- Asset: `place_phoenix_marketcity` (used by the Phoenix Marketcity saved journey and the Explore listing)
+- Description: Wide view of the mall's main entrance and forecourt
+- Source: supplied by the RAAHA team (December 2026)
+- Licence: TO CONFIRM — add the photographer, source page and licence before release

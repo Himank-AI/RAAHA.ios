@@ -403,7 +403,7 @@ enum MockData {
         SavedJourney(name: "Besant Nagar Beach", route: "T. Nagar → Elliot's Beach",
                      imageName: "saved_besant_nagar", isBookmarked: true),
         SavedJourney(name: "Phoenix Marketcity", route: "Guindy → Phoenix Mall",
-                     imageName: "trip_mahabali", isBookmarked: false)
+                     imageName: "place_phoenix_marketcity", isBookmarked: false)
     ]
 
     static let recentTrips: [RecentTrip] = [
