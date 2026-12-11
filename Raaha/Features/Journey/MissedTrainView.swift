@@ -296,7 +296,7 @@ private struct TrainOptionRow: View {
                     .padding(.vertical, 9)
                     .background {
                         if isSelected {
-                            Capsule().fill(Theme.accentGradient)
+                            Capsule().fill(Theme.accent)
                         } else {
                             Capsule().fill(Theme.surfaceElevated)
                         }

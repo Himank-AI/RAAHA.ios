@@ -493,7 +493,7 @@ struct JourneyCompletionActions: View {
                 .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(Capsule().fill(Theme.accentGradient))
+                .background(Capsule().fill(Theme.accent))
                 .shadow(color: Theme.accent.opacity(0.32), radius: 10, y: 5)
             }
             .buttonStyle(ArrivalPressStyle())

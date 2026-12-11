@@ -481,7 +481,7 @@ struct PlaceMapPin: View {
                 .fill(Theme.surface)
                 .frame(width: 42, height: 42)
             Circle()
-                .fill(Theme.accentGradient)
+                .fill(Theme.accent)
                 .frame(width: 32, height: 32)
             Image(systemName: "mappin")
                 .font(.system(size: 16, weight: .bold))

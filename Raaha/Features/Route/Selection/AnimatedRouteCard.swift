@@ -170,7 +170,7 @@ struct AnimatedRouteCard: View {
     private var selectionIndicator: some View {
         ZStack {
             Circle()
-                .fill(isSelected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Color.clear))
+                .fill(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.clear))
                 .overlay(
                     Circle()
                         .stroke(Theme.textSecondary.opacity(isSelected ? 0 : 0.40), lineWidth: 1.5)
@@ -191,13 +191,7 @@ struct AnimatedRouteCard: View {
 
     private var cardStroke: some View {
         shape.stroke(
-            LinearGradient(
-                colors: isSelected
-                    ? [Theme.accent, Theme.accentMuted]
-                    : [Theme.border, Theme.border],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
+            isSelected ? Theme.accent : Theme.border,
             lineWidth: isSelected ? 1.8 : 1
         )
     }

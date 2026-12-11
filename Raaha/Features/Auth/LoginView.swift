@@ -243,7 +243,7 @@ struct LoginView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.onAccent)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Theme.accentGradient))
+                    .background(Circle().fill(Theme.accent))
             }
 
             signInRow("Continue with Google", action: handleLoginSuccess) {
