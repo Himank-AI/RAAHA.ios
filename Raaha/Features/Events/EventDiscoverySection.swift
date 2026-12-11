@@ -94,7 +94,7 @@ struct EventDiscoverySection: View {
                         .padding(.vertical, 8)
                         .background(
                             Capsule()
-                                .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceElevated))
+                                .fill(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surfaceElevated))
                         )
                         .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 0.8))
                     }
@@ -155,7 +155,7 @@ struct EventDiscoverySection: View {
                                 .padding(.vertical, 7)
                                 .background(
                                     Capsule()
-                                        .fill(selected ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceElevated))
+                                        .fill(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surfaceElevated))
                                 )
                                 .overlay(Capsule().stroke(selected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 0.8))
                         }

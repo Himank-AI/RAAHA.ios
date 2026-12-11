@@ -137,7 +137,7 @@ struct ExploreView: View {
                 Capsule()
                     .fill(
                         selected
-                        ? AnyShapeStyle(Theme.accentGradient)
+                        ? AnyShapeStyle(Theme.accent)
                         : AnyShapeStyle(Theme.surface.opacity(0.82))
                     )
                     .background(
@@ -451,7 +451,7 @@ private struct CategoryFilterChip: View {
                 Capsule()
                     .fill(
                         isSelected
-                        ? AnyShapeStyle(Theme.accentGradient)
+                        ? AnyShapeStyle(Theme.accent)
                         : AnyShapeStyle(Theme.surface.opacity(0.84))
                     )
                     .background(.regularMaterial, in: Capsule())
@@ -668,7 +668,7 @@ private struct ChennaiLocalitySelector: View {
                             Capsule()
                                 .fill(
                                     selected == nil
-                                    ? AnyShapeStyle(Theme.accentGradient)
+                                    ? AnyShapeStyle(Theme.accent)
                                     : AnyShapeStyle(Theme.surface.opacity(0.84))
                                 )
                                 .background(.regularMaterial, in: Capsule())
@@ -699,7 +699,7 @@ private struct ChennaiLocalitySelector: View {
                                 Capsule()
                                     .fill(
                                         isCurSelected
-                                        ? AnyShapeStyle(Theme.accentGradient)
+                                        ? AnyShapeStyle(Theme.accent)
                                         : AnyShapeStyle(Theme.surface.opacity(0.84))
                                     )
                                     .background(.regularMaterial, in: Capsule())
@@ -879,7 +879,7 @@ private struct CompactPillStyle: ButtonStyle {
             .font(.raahaHeadline)
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Capsule().fill(Theme.accentGradient))
+            .background(Capsule().fill(Theme.accent))
             .overlay(Capsule().stroke(Theme.onAccent.opacity(0.15), lineWidth: 1))
             .shadow(color: Theme.accent.opacity(0.28), radius: 6, x: 0, y: 2)
             .opacity(configuration.isPressed ? 0.85 : 1)

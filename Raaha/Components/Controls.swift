@@ -60,7 +60,7 @@ struct PillButtonStyle: ButtonStyle {
     private var surface: some View {
         switch kind {
         case .light, .accent:
-            Theme.accentGradient
+            Theme.accent
         case .dark:
             Capsule()
                 .fill(Theme.surfaceElevated.opacity(0.88))
@@ -403,15 +403,7 @@ struct SlideToStartJourneyButton: View {
                 // 4. Draggable Circular Knob with Chevron
                 ZStack {
                     Circle()
-                        .fill(
-                            progress > 0.85
-                                ? LinearGradient(
-                                    colors: [Theme.success, Theme.success],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                                : Theme.accentGradient
-                        )
+                        .fill(progress > 0.85 ? Theme.success : Theme.accent)
                         .frame(width: knobSize, height: knobSize)
                         .overlay(
                             Circle()

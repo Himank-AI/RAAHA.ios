@@ -498,7 +498,7 @@ struct TripsSegmentedControl: View {
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(Theme.accentGradient)
+                                    .fill(Theme.accent)
                                     .matchedGeometryEffect(id: "trips-filter", in: namespace)
                             }
                         }

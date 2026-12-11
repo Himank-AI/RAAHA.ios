@@ -175,7 +175,7 @@ struct EmailLoginView: View {
             .frame(height: 54)
             .background(
                 Capsule()
-                    .fill(Theme.accentGradient)
+                    .fill(Theme.accent)
                     .overlay(
                         Capsule()
                             .stroke(Theme.onAccent.opacity(0.12), lineWidth: 1)

@@ -77,14 +77,6 @@ enum Theme {
         }
     }
 
-    // MARK: - Canonical Indigo Gradient
-
-    static let accentGradient = LinearGradient(
-        colors: [accent, accentMuted],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
     // MARK: - Token Metadata & Contrast Helpers (Single Source of Truth for Hex Values & Auditing)
 
     struct TokenSpec: Identifiable {
@@ -240,8 +232,6 @@ extension LinearGradient {
         startPoint: .leading,
         endPoint: .trailing
     )
-
-    static let raahaPill = Theme.accentGradient
 
     static let glassRim = LinearGradient(
         colors: [Theme.border, Theme.border.opacity(0.5)],

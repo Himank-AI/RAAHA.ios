@@ -176,7 +176,7 @@ struct ProfileView: View {
                             .overlay(Circle().stroke(Theme.border, lineWidth: 2))
 
                         Circle()
-                            .fill(Theme.accentGradient)
+                            .fill(Theme.accent)
                             .frame(width: 22, height: 22)
                             .overlay(
                                 Image(systemName: "checkmark")
@@ -406,7 +406,7 @@ struct ProfileView: View {
                 Capsule()
                     .fill(
                         isSelected
-                        ? AnyShapeStyle(Theme.accentGradient)
+                        ? AnyShapeStyle(Theme.accent)
                         : AnyShapeStyle(Theme.surface.opacity(0.85))
                     )
                     .background(.ultraThinMaterial, in: Capsule())
@@ -547,7 +547,7 @@ struct ProfileView: View {
                 Capsule()
                     .fill(
                         isSelected
-                        ? AnyShapeStyle(Theme.accentGradient)
+                        ? AnyShapeStyle(Theme.accent)
                         : AnyShapeStyle(Theme.surface.opacity(0.85))
                     )
                     .background(.ultraThinMaterial, in: Capsule())
