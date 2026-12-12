@@ -91,16 +91,16 @@ struct ProfileView: View {
                     // 2. Commute Preferences Group
                     commutePreferencesSection
 
-                    // 2. Saved Chennai Places Group
+                    // 3. Saved Chennai Places Group
                     savedPlacesSection
 
-                    // 3. Discovery Interests Group
+                    // 4. Discovery Interests Group
                     travelInterestsSection
 
-                    // 4. Sponsored discovery preference
+                    // 5. Sponsored discovery preference
                     sponsoredDiscoverySection
 
-                    // 5. Transit & Support Group
+                    // 6. Transit & Support Group
                     transitSupportSection
 
                     // Version Footer
@@ -155,74 +155,67 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - Header (Top card from ExploreView / NavyHeader)
+    // MARK: - Header (Unified IndigoHeader)
     private var header: some View {
-        NavyHeader {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Profile")
-                    .font(.raahaTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+        IndigoHeader(title: "Profile") {
+            HStack(spacing: 16) {
+                // Profile Avatar with verified badge
+                ZStack(alignment: .bottomTrailing) {
+                    Image(systemName: "person.crop.circle.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 64, height: 64)
+                        .foregroundStyle(Theme.accentMuted)
+                        .background(Circle().fill(Theme.surface))
+                        .overlay(Circle().stroke(Theme.border, lineWidth: 2))
 
-                HStack(spacing: 16) {
-                    // Profile Avatar with verified badge
-                    ZStack(alignment: .bottomTrailing) {
-                        Image(systemName: "person.crop.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 64, height: 64)
+                    Circle()
+                        .fill(Theme.accent)
+                        .frame(width: 22, height: 22)
+                        .overlay(
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Theme.onAccent)
+                        )
+                        .overlay(Circle().stroke(Theme.surface, lineWidth: 1.5))
+                        .offset(x: 2, y: 2)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(userName)
+                        .font(.raahaTitle2)
+                        .foregroundStyle(Theme.textPrimary)
+
+                    Text(userEmail)
+                        .font(.raahaCaption)
+                        .foregroundStyle(Theme.textSecondary)
+
+                    // Trips Taken Pill Badge
+                    HStack(spacing: 6) {
+                        Image(systemName: "bus.fill")
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.accentMuted)
-                            .background(Circle().fill(Theme.surface))
-                            .overlay(Circle().stroke(Theme.border, lineWidth: 2))
 
-                        Circle()
-                            .fill(Theme.accent)
-                            .frame(width: 22, height: 22)
-                            .overlay(
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(Theme.onAccent)
-                            )
-                            .overlay(Circle().stroke(Theme.surface, lineWidth: 1.5))
-                            .offset(x: 2, y: 2)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(userName)
-                            .font(.raahaTitle2)
+                        Text("25")
+                            .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.textPrimary)
 
-                        Text(userEmail)
-                            .font(.raahaCaption)
+                        Text("Trips Taken")
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
-
-                        // Trips Taken Pill Badge
-                        HStack(spacing: 6) {
-                            Image(systemName: "bus.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Theme.accentMuted)
-
-                            Text("25")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Theme.textPrimary)
-
-                            Text("Trips Taken")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4.5)
-                        .background(
-                            Capsule()
-                                .fill(Theme.surface)
-                                .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
-                                .shadow(color: Theme.shadowTint.opacity(0.08), radius: 4, x: 0, y: 2)
-                        )
-                        .padding(.top, 2)
                     }
-
-                    Spacer()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(
+                        Capsule()
+                            .fill(Theme.surface)
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+                            .shadow(color: Theme.shadowTint.opacity(0.08), radius: 4, x: 0, y: 2)
+                    )
+                    .padding(.top, 2)
                 }
+
+                Spacer()
             }
         }
     }
@@ -392,15 +385,17 @@ struct ProfileView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 15, height: 15)
+                        .foregroundStyle(isSelected ? Theme.onAccent : modeColor)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isSelected ? Theme.onAccent : modeColor)
                 }
                 Text(name)
                     .font(.system(size: 13, weight: isSelected ? .bold : .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? Theme.onAccent : modeColor)
+            .foregroundStyle(isSelected ? Theme.onAccent : Theme.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(
                 Capsule()
@@ -435,7 +430,8 @@ struct ProfileView: View {
                 placeRow(
                     symbol: "house.fill",
                     title: "Home",
-                    detail: homeLocation.detail
+                    detail: homeLocation.detail,
+                    accentColor: Theme.accent
                 ) {
                     editingPlace = .home
                 }
@@ -443,7 +439,8 @@ struct ProfileView: View {
                 placeRow(
                     symbol: "briefcase.fill",
                     title: "Workplace",
-                    detail: workLocation.detail
+                    detail: workLocation.detail,
+                    accentColor: Theme.accentMuted
                 ) {
                     editingPlace = .workplace
                 }
@@ -453,17 +450,16 @@ struct ProfileView: View {
         }
     }
 
-    private func placeRow(symbol: String, title: String, detail: String, edit: @escaping () -> Void) -> some View {
+    private func placeRow(symbol: String, title: String, detail: String, accentColor: Color, edit: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(Theme.surfaceElevated)
+                .fill(accentColor)
                 .frame(width: 36, height: 36)
                 .overlay(
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.accentMuted)
+                        .foregroundStyle(Theme.onAccent)
                 )
-                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -481,16 +477,10 @@ struct ProfileView: View {
             Button(action: edit) {
                 Text("Edit")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.accentMuted)
+                    .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(
-                        Capsule()
-                            .fill(Theme.surfaceElevated)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    )
-                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
-                    .shadow(color: Theme.shadowTint.opacity(0.04), radius: 3, x: 0, y: 1)
+                    .background(Capsule().fill(Theme.accentSoft))
             }
             .buttonStyle(.plain)
         }
@@ -931,7 +921,7 @@ private struct FrequentLocationEditor: View {
                         Text(item.name ?? "Place")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
-                        if let subtitle = item.placemark.title, subtitle != item.name {
+                        if let subtitle = item.raahaAddressLine, subtitle != item.name {
                             Text(subtitle)
                                 .font(.system(size: 12))
                                 .foregroundStyle(Theme.textSecondary)
@@ -1007,7 +997,7 @@ private struct FrequentLocationEditor: View {
         guard let response = try? await MKLocalSearch(request: request).start() else { return }
         guard !Task.isCancelled else { return }
         results = response.mapItems.filter {
-            ChennaiServiceArea.shared.contains(coordinate: $0.placemark.coordinate)
+            ChennaiServiceArea.shared.contains(coordinate: $0.raahaCoordinate)
         }
         if results.isEmpty {
             outsideMessage = "No matching places inside Chennai."
@@ -1015,8 +1005,8 @@ private struct FrequentLocationEditor: View {
     }
 
     private func choose(_ item: MKMapItem) {
-        let next = item.placemark.coordinate
-        let label = item.placemark.title ?? item.name ?? address
+        let next = item.raahaCoordinate
+        let label = item.raahaAddressLine ?? item.name ?? address
         select(next, address: label)
         query = ""
         results = []
@@ -1046,13 +1036,21 @@ private struct FrequentLocationEditor: View {
 
     private func reverseGeocode(_ next: CLLocationCoordinate2D) async {
         let location = CLLocation(latitude: next.latitude, longitude: next.longitude)
-        guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first else { return }
-        let line = [placemark.name, placemark.locality]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-        let unique = line.reduce(into: [String]()) { partial, part in
-            if !partial.contains(part) { partial.append(part) }
+        let line: [String]
+        if #available(iOS 26.0, *) {
+            // MapKit reverse geocoding replaces the deprecated CLGeocoder on iOS 26+.
+            guard let request = MKReverseGeocodingRequest(location: location),
+                  let item = try? await request.mapItems.first else { return }
+            line = [item.name, item.addressRepresentations?.cityName].compactMap { $0 }
+        } else {
+            guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first else { return }
+            line = [placemark.name, placemark.locality].compactMap { $0 }
         }
+        let unique = line
+            .filter { !$0.isEmpty }
+            .reduce(into: [String]()) { partial, part in
+                if !partial.contains(part) { partial.append(part) }
+            }
         if !unique.isEmpty {
             address = unique.joined(separator: ", ")
         }

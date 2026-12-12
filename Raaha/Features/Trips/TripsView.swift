@@ -26,49 +26,55 @@ struct TripsView: View {
         savedJourneys.filter(\.isBookmarked)
     }
 
+    private var sectionTransition: AnyTransition {
+        .opacity.combined(with: .move(edge: .top))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            // Header holds the filter so it stays reachable while the list scrolls.
             TripsHeader(
-                upcomingCount: upcomingTrips.count,
-                savedCount: bookmarkedJourneys.count
+                selection: $activeFilter,
+                namespace: filterSpace,
+                reduceMotion: reduceMotion
             )
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    FeaturedJourneyCard(
-                        journey: MockData.frequentJourney,
-                        appeared: entered,
-                        reduceMotion: reduceMotion
-                    ) {
-                        let commute = MockData.frequentJourney
-                        router.planJourney(from: commute.origin, to: commute.destination)
+                VStack(alignment: .leading, spacing: 24) {
+                    if activeFilter == .all {
+                        FeaturedJourneyCard(
+                            journey: MockData.frequentJourney,
+                            appeared: entered,
+                            reduceMotion: reduceMotion
+                        ) {
+                            let commute = MockData.frequentJourney
+                            router.planJourney(from: commute.origin, to: commute.destination)
+                        }
+                        .transition(sectionTransition)
                     }
-
-                    TripsSegmentedControl(
-                        selection: $activeFilter,
-                        namespace: filterSpace,
-                        reduceMotion: reduceMotion
-                    )
 
                     if activeFilter == .all || activeFilter == .upcoming {
                         upcomingSection
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .transition(sectionTransition)
                     }
 
                     if activeFilter == .all || activeFilter == .saved {
                         savedSection
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .transition(sectionTransition)
                     }
 
                     if activeFilter == .all || activeFilter == .recent {
                         recentSection
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .transition(sectionTransition)
                     }
 
-                    SmartRoutePlannerCard()
+                    if activeFilter == .all {
+                        TripsPlannerCard()
+                            .transition(sectionTransition)
+                    }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 18)
+                .padding(.top, 20)
                 .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: activeFilter)
             }
             .contentMargins(.bottom, 24, for: .scrollContent)
@@ -89,8 +95,8 @@ struct TripsView: View {
     // MARK: Upcoming
 
     private var upcomingSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Upcoming", action: nil)
+        VStack(alignment: .leading, spacing: 10) {
+            TripsSectionTitle(title: "Upcoming", count: upcomingTrips.count)
 
             if upcomingTrips.isEmpty {
                 TripsEmptyState(
@@ -112,8 +118,8 @@ struct TripsView: View {
     // MARK: Saved
 
     private var savedSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Saved Journeys", action: nil)
+        VStack(alignment: .leading, spacing: 10) {
+            TripsSectionTitle(title: "Saved Journeys", count: bookmarkedJourneys.count)
 
             if bookmarkedJourneys.isEmpty {
                 TripsEmptyState(
@@ -121,7 +127,7 @@ struct TripsView: View {
                     message: "Bookmark a journey and it will stay here."
                 )
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: 12) {
                         ForEach(bookmarkedJourneys) { journey in
                             SavedJourneyCard(journey: journey) {
@@ -133,9 +139,13 @@ struct TripsView: View {
                         }
                     }
                     .scrollTargetLayout()
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                 }
+                .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.viewAligned)
+                // Run edge to edge while the first card still lines up with the page margin.
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .padding(.horizontal, -16)
                 .scrollClipDisabled()
             }
         }
@@ -144,25 +154,41 @@ struct TripsView: View {
     // MARK: Recent
 
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Recent", action: nil)
+        let trips = MockData.recentTrips
+        return VStack(alignment: .leading, spacing: 10) {
+            TripsSectionTitle(title: "Recent", count: trips.count)
 
-            if MockData.recentTrips.isEmpty {
+            if trips.isEmpty {
                 TripsEmptyState(
                     title: "No recent trips",
                     message: "Journeys you finish will be listed here."
                 )
             } else {
-                VStack(spacing: 10) {
-                    ForEach(MockData.recentTrips) { trip in
+                VStack(spacing: 0) {
+                    ForEach(Array(trips.enumerated()), id: \.element.id) { index, trip in
                         RecentTripRow(trip: trip) {
                             let parts = trip.route.components(separatedBy: " → ")
                             let from = parts.first ?? "Current Location"
                             let to = parts.last ?? trip.route
                             router.planJourney(from: from, to: to)
                         }
+
+                        if index < trips.count - 1 {
+                            HairlineDivider()
+                                .padding(.leading, 52)
+                        }
                     }
                 }
+                .padding(.horizontal, 14)
+                .background {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(Theme.surface)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Theme.border, lineWidth: 1)
+                }
+                .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, y: 6)
             }
         }
     }
@@ -190,45 +216,55 @@ struct TripsView: View {
 // MARK: - Header
 
 struct TripsHeader: View {
-    let upcomingCount: Int
-    let savedCount: Int
+    @Binding var selection: TripsView.TripFilter
+    var namespace: Namespace.ID
+    var reduceMotion: Bool
 
     var body: some View {
-        NavyHeader {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Trips")
-                        .font(.raahaTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
+        IndigoHeader(title: "Trips") {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Your plans, saved routes, and recent trips")
+                    .font(.raahaCaption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
-                    Text("Your upcoming journeys, bookmarked routes, and travel history across Chennai.")
-                        .font(.raahaCaption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                HStack(spacing: 8) {
-                    summaryPill(count: upcomingCount, label: "Upcoming")
-                    summaryPill(count: savedCount, label: "Saved")
-                }
+                TripsSegmentedControl(
+                    selection: $selection,
+                    namespace: namespace,
+                    reduceMotion: reduceMotion
+                )
             }
         }
     }
+}
 
-    private func summaryPill(count: Int, label: String) -> some View {
-        HStack(spacing: 6) {
-            Text("\(count)")
-                .font(.system(size: 13, weight: .bold))
+// MARK: - Section title
+
+private struct TripsSectionTitle: View {
+    let title: String
+    var count: Int? = nil
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
-            Text(label)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.textSecondary)
+
+            if let count, count > 0 {
+                Text("\(count)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.accentSoft))
+            }
+
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+        .padding(.leading, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -280,13 +316,15 @@ private struct FeaturedJourneySurface: View {
     var reduceMotion: Bool
     @Environment(\.featuredCardPressed) private var pressed
 
+    private let radius: CGFloat = 22
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 8) {
                 Text("FREQUENT JOURNEY")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(1.15)
-                    .foregroundStyle(Theme.accentMuted)
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer(minLength: 8)
                 JourneyStatusBadge(text: journey.badge)
             }
@@ -300,7 +338,7 @@ private struct FeaturedJourneySurface: View {
                 )
                 Image(systemName: "arrow.right")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textTertiary)
                     .accessibilityHidden(true)
                 locationColumn(
                     symbol: "briefcase.fill",
@@ -310,16 +348,21 @@ private struct FeaturedJourneySurface: View {
                 )
             }
 
+            HairlineDivider()
+
             ViewThatFits(in: .horizontal) {
                 detailRow(showsTitle: true)
                 detailRow(showsTitle: false)
             }
         }
-        .padding(14)
-        .background { featuredFill }
+        .padding(16)
+        .background {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.surface)
+        }
         .overlay { featuredHighlight }
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(Theme.border, lineWidth: 1)
         }
         .shadow(
@@ -333,7 +376,7 @@ private struct FeaturedJourneySurface: View {
         HStack(spacing: 8) {
             HStack(spacing: -6) {
                 ForEach(Array(journey.modes.enumerated()), id: \.offset) { _, mode in
-                    ModeBadge(mode: mode, size: 28)
+                    PaletteModeBadge(mode: mode, size: 28, ring: Theme.surface)
                 }
             }
             Text(journey.modeSummary)
@@ -343,7 +386,7 @@ private struct FeaturedJourneySurface: View {
                 .minimumScaleFactor(0.75)
             Spacer(minLength: 6)
             Text(journey.durationText)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             viewRouteArrow(showsTitle: showsTitle)
         }
@@ -370,10 +413,9 @@ private struct FeaturedJourneySurface: View {
     private func locationIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Theme.accentMuted)
-            .frame(width: 28, height: 28)
-            .background(Circle().fill(Theme.surface))
-            .overlay(Circle().stroke(Theme.border, lineWidth: 0.8))
+            .foregroundStyle(Theme.accent)
+            .frame(width: 30, height: 30)
+            .background(Circle().fill(Theme.accentSoft))
             .accessibilityHidden(true)
     }
 
@@ -402,32 +444,17 @@ private struct FeaturedJourneySurface: View {
                 .offset(x: pressed && !reduceMotion ? 4 : 0)
                 .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.7), value: pressed)
         }
-        .foregroundStyle(Theme.textPrimary)
-        .padding(.horizontal, showsTitle ? 10 : 8)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+        .foregroundStyle(Theme.onAccent)
+        .padding(.horizontal, showsTitle ? 12 : 9)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Theme.accent))
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var featuredFill: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        ZStack {
-            shape.fill(Theme.surfaceElevated.opacity(0.90))
-            if #available(iOS 26, *) {
-                shape.fill(Color.clear)
-                    .glassEffect(.regular.tint(Theme.surfaceElevated.opacity(0.60)), in: shape)
-            } else {
-                shape.fill(.regularMaterial)
-            }
-        }
     }
 
     private var featuredHighlight: some View {
         GeometryReader { geo in
             LinearGradient(
-                colors: [Color.clear, Theme.surface.opacity(0.45), Color.clear],
+                colors: [Color.clear, Theme.surface.opacity(0.6), Color.clear],
                 startPoint: .leading,
                 endPoint: .trailing
             )
@@ -442,7 +469,7 @@ private struct FeaturedJourneySurface: View {
                 )
             )
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -471,6 +498,7 @@ extension EnvironmentValues {
 
 // MARK: - Filters
 
+/// Filter for the dark indigo header: selected pill on a raised indigo track.
 struct TripsSegmentedControl: View {
     @Binding var selection: TripsView.TripFilter
     var namespace: Namespace.ID
@@ -492,16 +520,19 @@ struct TripsSegmentedControl: View {
                 } label: {
                     Text(filter.rawValue)
                         .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Theme.onAccent : Theme.textSecondary)
+                        .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(Theme.accent)
+                                    .fill(Theme.surfaceElevated)
                                     .matchedGeometryEffect(id: "trips-filter", in: namespace)
                             }
                         }
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -509,11 +540,38 @@ struct TripsSegmentedControl: View {
         }
         .padding(4)
         .background {
+            Capsule().fill(Theme.surfaceElevated.opacity(0.6))
             Capsule().fill(.regularMaterial)
-            Capsule().fill(Theme.surface.opacity(0.76))
         }
         .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
         .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+// MARK: - Mode badge (Theme colors)
+
+/// Transport-mode circle tinted with the theme's transport colour.
+struct PaletteModeBadge: View {
+    let mode: TransportMode
+    var size: CGFloat = 40
+    /// Optional ring so overlapping badges stay distinct.
+    var ring: Color? = nil
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.surface)
+            Circle().fill(mode.color.opacity(0.14))
+            ModeGlyph(mode: mode)
+                .foregroundStyle(mode.color)
+                .frame(width: size * 0.5, height: size * 0.5)
+        }
+        .frame(width: size, height: size)
+        .overlay {
+            if let ring {
+                Circle().stroke(ring, lineWidth: 2)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -534,7 +592,7 @@ private struct UpcomingTripsCarousel: View {
     var body: some View {
         VStack(spacing: 12) {
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 15) {
+                LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(Array(trips.enumerated()), id: \.element.id) { index, trip in
                         UpcomingJourneyCard(
                             trip: trip,
@@ -546,7 +604,7 @@ private struct UpcomingTripsCarousel: View {
                             onPlan(trip)
                         }
                         .containerRelativeFrame(.horizontal) { width, _ in
-                            width * 0.84
+                            width * 0.86
                         }
                     }
                 }
@@ -556,6 +614,9 @@ private struct UpcomingTripsCarousel: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $selection)
             .scrollIndicators(.hidden)
+            // Run edge to edge while the first card still lines up with the page margin.
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .padding(.horizontal, -16)
             .scrollClipDisabled()
 
             if trips.count > 1 {
@@ -593,7 +654,7 @@ struct UpcomingJourneyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Button(action: onPlan) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(trip.scheduledDate)
@@ -602,7 +663,7 @@ struct UpcomingJourneyCard: View {
                             JourneyStatusBadge(text: trip.countdownText)
                         }
                         Spacer()
-                        ModeBadge(mode: trip.primaryMode, size: 40)
+                        PaletteModeBadge(mode: trip.primaryMode, size: 40)
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -619,21 +680,21 @@ struct UpcomingJourneyCard: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 36, alignment: .topLeading)
-                        Text(trip.primaryMode.title)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Theme.accentMuted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
+            HairlineDivider()
+
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(trip.estimatedDuration)
+                    Text("\(trip.estimatedDuration) · \(trip.estimatedFare)")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text(trip.estimatedFare)
+                    Text(trip.primaryMode.title)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -644,20 +705,22 @@ struct UpcomingJourneyCard: View {
                 } label: {
                     Text("Start Live Trip")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(Theme.onAccent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Theme.surfaceElevated))
-                        .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                        .background(Capsule().fill(Theme.accent))
                 }
                 .buttonStyle(LiveTripButtonStyle())
                 .sensoryFeedback(.impact(weight: .medium), trigger: livePulse)
             }
         }
         .padding(16)
-        .background { frostedCard(radius: 22) }
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Theme.surface)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Theme.border, lineWidth: 1)
@@ -701,20 +764,11 @@ struct SavedJourneyCard: View {
                         .scaleEffect(pressed && !reduceMotion ? 1.05 : 1)
                         .frame(width: cardWidth, height: photoHeight)
                         .clipped()
-                        .clipShape(
-                            UnevenRoundedRectangle(
-                                topLeadingRadius: 22,
-                                bottomLeadingRadius: 0,
-                                bottomTrailingRadius: 0,
-                                topTrailingRadius: 22,
-                                style: .continuous
-                            )
-                        )
 
                     Button(action: onToggleBookmark) {
-                        Image(systemName: journey.isBookmarked ? "bookmark.fill" : "bookmark")
+                        Image(systemName: journey.isBookmarked ? "heart.fill" : "heart")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.accentMuted)
+                            .foregroundStyle(Theme.accent)
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, value: journey.isBookmarked)
                             .frame(width: 32, height: 32)
@@ -727,7 +781,7 @@ struct SavedJourneyCard: View {
                     .buttonStyle(.plain)
                     .padding(8)
                     .sensoryFeedback(.impact(weight: .light), trigger: journey.isBookmarked)
-                    .accessibilityLabel(journey.isBookmarked ? "Remove bookmark" : "Save journey")
+                    .accessibilityLabel(journey.isBookmarked ? "Remove from saved" : "Save journey")
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -778,16 +832,12 @@ struct JourneyStatusBadge: View {
     let text: String
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "clock.fill")
-                .font(.system(size: 10, weight: .semibold))
-            Text(text)
-                .font(.system(size: 11, weight: .semibold))
-        }
-        .foregroundStyle(Theme.success)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(Theme.success.opacity(0.14)))
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Theme.accentSoft))
     }
 }
 
@@ -818,7 +868,10 @@ struct TripsEmptyState: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { frostedCard(radius: 18) }
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Theme.surface)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(Theme.border, lineWidth: 1)
@@ -828,6 +881,7 @@ struct TripsEmptyState: View {
 
 // MARK: - Recent row
 
+/// One row inside the grouped Recent card (the card supplies the surface).
 private struct RecentTripRow: View {
     let trip: RecentTrip
     let action: () -> Void
@@ -841,7 +895,7 @@ private struct RecentTripRow: View {
                 ZStack {
                     Circle()
                         .fill((mode?.tintedBackground) ?? Theme.surfaceElevated)
-                        .frame(width: 42, height: 42)
+                        .frame(width: 40, height: 40)
                     if let asset = trip.customAsset {
                         Image(asset)
                             .renderingMode(.template)
@@ -871,17 +925,13 @@ private struct RecentTripRow: View {
 
                 Text("Repeat")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.accentMuted)
-                    .padding(.horizontal, 10)
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 11)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(Theme.surfaceElevated))
+                    .background(Capsule().fill(Theme.accentSoft))
             }
-            .padding(12)
-            .background { frostedCard(radius: 18) }
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Theme.border, lineWidth: 1)
-            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
         .buttonStyle(TactileButtonStyle(scale: 0.985))
         .accessibilityLabel("Trip \(trip.route) via \(trip.mode) on \(trip.day). Repeat this journey.")
@@ -932,6 +982,64 @@ private struct LiveTripButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Smart Route Planner (Theme colors)
+
+/// Trips version of the "Not sure where to go?" card, in the theme palette.
+/// Opens Explore, like the shared `SmartRoutePlannerCard` on Home.
+private struct TripsPlannerCard: View {
+    @Environment(AppRouter.self) private var router
+    @State private var taps = 0
+
+    var body: some View {
+        Button {
+            taps += 1
+            router.explorePath = []
+            router.tab = .explore
+        } label: {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Not sure where to go?")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Try our Smart Route Planner")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(Theme.accent))
+                    .overlay(Circle().stroke(Theme.border.opacity(0.2), lineWidth: 1))
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 16)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 84)
+            .background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Theme.surfaceElevated, Theme.surface],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, y: 6)
+        }
+        .buttonStyle(TactileButtonStyle(scale: 0.985))
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Not sure where to go? Try our Smart Route Planner")
+        .accessibilityHint("Opens Explore")
     }
 }
 

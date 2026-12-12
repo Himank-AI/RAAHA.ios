@@ -12,18 +12,65 @@ struct NavyHeader<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                    .fill(Theme.surfaceElevated.opacity(0.88))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Theme.accent.opacity(0.92),
+                                Theme.accentMuted.opacity(0.80)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
                     .background(
-                        .regularMaterial,
+                        .ultraThinMaterial,
                         in: UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
                     )
                     .overlay(
                         UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
                             .stroke(Theme.border, lineWidth: 1)
                     )
-                    .shadow(color: Theme.shadowTint.opacity(0.10), radius: 14, x: 0, y: 6)
+                    .shadow(color: Theme.shadowTint.opacity(0.35), radius: 14, x: 0, y: 6)
                     .ignoresSafeArea(edges: .top)
             }
+    }
+}
+
+// MARK: - Indigo header (consistent title and body height across tab roots)
+
+/// Height of the area under the title, so every indigo header is the same size.
+private let indigoHeaderBodyHeight: CGFloat = 84
+
+/// Unified header built from existing `Theme` surfaces so Light and Dark modes match cleanly.
+struct IndigoHeader<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.raahaTitle)
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            content
+                .frame(maxWidth: .infinity, minHeight: indigoHeaderBodyHeight, alignment: .topLeading)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Theme.surface, Theme.surfaceElevated],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, x: 0, y: 6)
+                .ignoresSafeArea(edges: .top)
+        }
     }
 }
 
@@ -45,17 +92,30 @@ struct BackButton: View {
                 Circle()
                     .fill(.ultraThinMaterial)
                 Circle()
-                    .fill(Theme.surface.opacity(0.75))
+                    .fill(
+                        LinearGradient(
+                            colors: [Theme.surface.opacity(0.7), Theme.surface.opacity(0.2)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
                 Circle()
-                    .strokeBorder(Theme.border, lineWidth: 1)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Theme.border.opacity(0.95), Theme.border.opacity(0.25)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
 
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(Theme.accent)
                     .offset(x: -1)
             }
             .frame(width: 38, height: 38)
-            .shadow(color: Theme.shadowTint.opacity(0.10), radius: 8, x: 0, y: 4)
+            .shadow(color: Theme.shadowTint.opacity(0.14), radius: 8, x: 0, y: 4)
             .contentShape(Circle())
         }
         .buttonStyle(GlassBackButtonStyle())
