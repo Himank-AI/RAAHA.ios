@@ -12,6 +12,7 @@ struct RouteSelectionSheet: View {
     @State private var dragOrigin: CGFloat?
     @State private var cardsHeight: CGFloat = 0
     @State private var buttonHeight: CGFloat = 0
+    @State private var summaryHeight: CGFloat = 0
 
     private var expansion: CGFloat { layout.expansion(for: model.sheetHeight) }
     private var minimizedAmount: CGFloat { layout.minimizedAmount(for: model.sheetHeight) }
@@ -25,20 +26,22 @@ struct RouteSelectionSheet: View {
         !model.isDragging && summaryOpacity > 0.58 && minimizedAmount < 0.3
     }
 
+    /// Full-width for expanded + selected-route; only the minimized peek floats.
     private var sideInset: CGFloat {
-        12 * (1 - expansion) + 20 * minimizedAmount
+        16 * minimizedAmount
     }
 
     private var bottomInset: CGFloat {
-        (1 - expansion) * (layout.safeBottom + 8)
+        minimizedAmount * layout.minimizedFloatingGap
     }
 
     private var shape: UnevenRoundedRectangle {
-        let radius: CGFloat = 30
+        let radius: CGFloat = 28
+        // Square bottom corners while flush to the screen edge; round when minimized floats.
         return UnevenRoundedRectangle(
             topLeadingRadius: radius,
-            bottomLeadingRadius: radius * (1 - expansion),
-            bottomTrailingRadius: radius * (1 - expansion),
+            bottomLeadingRadius: radius * minimizedAmount,
+            bottomTrailingRadius: radius * minimizedAmount,
             topTrailingRadius: radius,
             style: .continuous
         )
@@ -70,6 +73,14 @@ struct RouteSelectionSheet: View {
                     onConfirm: onConfirm,
                     drag: sheetDrag
                 )
+                .background {
+                    GeometryReader { geo in
+                        Color.clear.preference(key: SummaryHeightKey.self, value: geo.size.height)
+                    }
+                }
+                .onPreferenceChange(SummaryHeightKey.self) { height in
+                    updateSummaryHeight(height)
+                }
                 .opacity(Double(summaryOpacity))
                 .allowsHitTesting(summaryOpacity > 0.45 && minimizedAmount < 0.45)
 
@@ -84,19 +95,20 @@ struct RouteSelectionSheet: View {
                     .gesture(sheetDrag)
             }
         }
-        .padding(.bottom, expansion * layout.safeBottom)
+        // Safe-area padding while flush to the bottom (expanded + selected-route).
+        .padding(.bottom, (1 - minimizedAmount) * layout.safeBottom)
         .frame(maxWidth: .infinity)
         .frame(height: max(model.sheetHeight, layout.minimizedHeight), alignment: .top)
         .background { sheetBackground }
         .clipShape(shape)
         .overlay {
-            shape.stroke(Theme.border, lineWidth: 1.15)
+            shape.stroke(Theme.border, lineWidth: 1.1)
         }
         .shadow(
-            color: Theme.shadowTint.opacity(0.09 + 0.07 * (1 - expansion)),
-            radius: 10 + 14 * (1 - expansion),
+            color: Theme.shadowTint.opacity(0.10 + 0.06 * (1 - expansion)),
+            radius: 14,
             x: 0,
-            y: 6 + 6 * (1 - expansion)
+            y: -4
         )
         .padding(.horizontal, sideInset)
         .padding(.bottom, bottomInset)
@@ -169,9 +181,18 @@ struct RouteSelectionSheet: View {
 
     private func updateMeasuredContentHeight() {
         guard cardsHeight > 0, buttonHeight > 0 else { return }
-        let total = 28 + cardsHeight + buttonHeight
+        let total = 26 + cardsHeight + buttonHeight
         if abs((model.expandedContentHeight ?? 0) - total) > 1 {
             model.expandedContentHeight = total
+        }
+    }
+
+    private func updateSummaryHeight(_ height: CGFloat) {
+        guard height > 0, abs(summaryHeight - height) > 0.5 else { return }
+        summaryHeight = height
+        let total = 26 + height
+        if abs((model.compactContentHeight ?? 0) - total) > 1 {
+            model.compactContentHeight = total
         }
     }
 
@@ -180,9 +201,9 @@ struct RouteSelectionSheet: View {
             .fill(Theme.textSecondary.opacity(model.isDragging ? 0.62 : 0.34))
             .frame(width: model.isDragging ? 46 : 36, height: 5)
             .padding(.top, 10)
-            .padding(.bottom, 8)
+            .padding(.bottom, 6)
             .frame(maxWidth: .infinity)
-            .frame(height: 28)
+            .frame(height: 26)
             .contentShape(Rectangle())
             .gesture(sheetDrag)
             .accessibilityElement()
@@ -203,12 +224,14 @@ struct RouteSelectionSheet: View {
     @ViewBuilder
     private var sheetBackground: some View {
         ZStack {
+            // Full-bleed ivory panel for expanded + selected-route states.
             RaahaScreenBackground()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
-                .opacity(Double(expansion))
+                .opacity(Double(1 - minimizedAmount))
+            // Minimized peek keeps a floating glass treatment.
             FloatingSheetGlass(shape: shape)
-                .opacity(Double(1 - expansion))
+                .opacity(Double(minimizedAmount))
         }
         .allowsHitTesting(false)
     }
@@ -267,6 +290,14 @@ private struct CardsHeightKey: PreferenceKey {
 }
 
 private struct ConfirmButtonHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        let next = nextValue()
+        if next > 0 { value = next }
+    }
+}
+
+private struct SummaryHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         let next = nextValue()

@@ -17,68 +17,114 @@ struct GlassJourneySummary: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            info
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onExpand)
-                .optionalDrag(drag)
+        VStack(alignment: .leading, spacing: 0) {
+            topSection
+                .padding(.bottom, 14)
+
+            middleSection
+                .padding(.bottom, 16)
 
             Button(action: onConfirm) {
                 Text("Confirm \(option.kind.title) Route")
             }
             .buttonStyle(.pillLight)
             .accessibilityHint("Navigates to the step-by-step route details")
+            .padding(.top, 2)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 2)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .padding(.bottom, 16)
         .modifier(RouteMatchedGeometry(active: ownsGeometry, namespace: namespace))
         .accessibilityElement(children: .contain)
     }
 
-    private var info: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
-                RouteBadge(kind: option.kind)
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(option.minutes) min")
-                        .font(.raahaTitle3)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(option.fareText)
-                        .font(.raahaFootnoteSemibold)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
+    // MARK: - Top: badge + duration / cost
 
-            HStack(spacing: 6) {
-                Image(systemName: "circle.fill")
-                    .font(.system(size: 7))
-                    .foregroundStyle(Theme.accentMuted)
-                Text(origin)
-                    .lineLimit(1)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 10, weight: .bold))
+    private var topSection: some View {
+        HStack(alignment: .center, spacing: 12) {
+            RouteBadge(kind: option.kind)
+
+            Spacer(minLength: 10)
+
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(option.minutes) min")
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                    .monospacedDigit()
+                Text(option.fareText)
+                    .font(.raahaSubheadlineMedium)
                     .foregroundStyle(Theme.textSecondary)
-                IconPin(size: 12)
-                    .foregroundStyle(Theme.accent)
-                Text(destination)
-                    .lineLimit(1)
             }
-            .font(.raahaFootnote)
-            .foregroundStyle(Theme.textPrimary)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(option.minutes) minutes, \(option.fareText)")
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onExpand)
+        .optionalDrag(drag)
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Expands all route options")
+        .accessibilityAction(named: Text("Show all routes"), onExpand)
+    }
 
+    // MARK: - Middle: endpoints + modes / transfers
+
+    private var middleSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                RouteModeChain(modes: option.chain, diameter: 26)
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 7, weight: .bold))
+                    .foregroundStyle(Theme.accentMuted)
+                    .accessibilityHidden(true)
+
+                Text(origin)
+                    .font(.raahaSubheadlineMedium)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+
+                IconPin(size: 13)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+
+                Text(destination)
+                    .font(.raahaSubheadlineMedium)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(origin) to \(destination)")
+
+            HStack(alignment: .center, spacing: 12) {
+                RouteModeChain(modes: option.chain, diameter: 28)
+                    .layoutPriority(1)
+
                 Spacer(minLength: 8)
+
                 Text(transferText)
-                    .font(.raahaCaption)
+                    .font(.raahaFootnoteSemibold)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule()
+                            .fill(Theme.surfaceElevated.opacity(0.9))
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+                    )
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onExpand)
+        .optionalDrag(drag)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(option.kind.title), \(option.minutes) minutes, \(option.fareText), \(origin) to \(destination), \(option.chain.map(\.title).joined(separator: ", ")), \(transferText)")
+        .accessibilityLabel("\(option.chain.map(\.title).joined(separator: ", ")), \(transferText)")
         .accessibilityHint("Expands all route options")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: Text("Show all routes"), onExpand)

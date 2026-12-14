@@ -24,7 +24,7 @@ struct ThemePreviewView: View {
 
     private var headerCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(colorScheme == .dark ? "Deep Indigo (Dark Mode)" : "Warm Beige & Indigo (Light Mode)")
+            Text(colorScheme == .dark ? "Deep Indigo — inverted light mode" : "Warm Beige & Indigo (Light Mode)")
                 .font(.raahaTitle3)
                 .foregroundStyle(Theme.textPrimary)
 
