@@ -1,6 +1,32 @@
 import SwiftUI
 
-// MARK: - Navy header used by the four tab roots
+// MARK: - Shared Tab Header Background (Profile, Trips, Explore)
+
+/// Unified top header card surface shared across Profile, Trips, and Explore:
+/// - Light mode: deep navy (`#1E1B4B`), matching Profile's top card.
+/// - Dark mode: `[Theme.surface, Theme.surfaceElevated]`, matching Trips' top card.
+struct TabHeaderBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private static let lightNavy = Color(red: 0x1E / 255, green: 0x1B / 255, blue: 0x4B / 255)
+
+    var body: some View {
+        UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: colorScheme == .dark
+                        ? [Theme.surface, Theme.surfaceElevated]
+                        : [Self.lightNavy, Self.lightNavy],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, x: 0, y: 6)
+            .ignoresSafeArea(edges: .top)
+    }
+}
+
+// MARK: - Navy header used by Explore
 
 struct NavyHeader<Content: View>: View {
     @ViewBuilder var content: Content
@@ -10,29 +36,7 @@ struct NavyHeader<Content: View>: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Theme.accent.opacity(0.92),
-                                Theme.accentMuted.opacity(0.80)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .background(
-                        .ultraThinMaterial,
-                        in: UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                    )
-                    .overlay(
-                        UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                            .stroke(Theme.border, lineWidth: 1)
-                    )
-                    .shadow(color: Theme.shadowTint.opacity(0.35), radius: 14, x: 0, y: 6)
-                    .ignoresSafeArea(edges: .top)
-            }
+            .background { TabHeaderBackground() }
     }
 }
 
@@ -41,7 +45,7 @@ struct NavyHeader<Content: View>: View {
 /// Height of the area under the title, so every indigo header is the same size.
 private let indigoHeaderBodyHeight: CGFloat = 84
 
-/// Unified header built from existing `Theme` surfaces so Light and Dark modes match cleanly.
+/// Unified header built from `TabHeaderBackground` so Light and Dark modes match Profile and Explore.
 struct IndigoHeader<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
@@ -50,7 +54,7 @@ struct IndigoHeader<Content: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
                 .font(.raahaTitle)
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(Color.white)
                 .accessibilityAddTraits(.isHeader)
 
             content
@@ -59,18 +63,7 @@ struct IndigoHeader<Content: View>: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Theme.surface, Theme.surfaceElevated],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, x: 0, y: 6)
-                .ignoresSafeArea(edges: .top)
-        }
+        .background { TabHeaderBackground() }
     }
 }
 

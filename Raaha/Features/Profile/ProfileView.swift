@@ -6,6 +6,7 @@ struct ProfileView: View {
     @Environment(AppRouter.self) private var router
     @Environment(AdImpressionTracker.self) private var ads
     @Environment(AppearanceController.self) private var appearance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedCommuteModes: Set<String> = ["Bus"]
     @State private var showLogoutDialog: Bool = false
 
@@ -139,10 +140,25 @@ struct ProfileView: View {
     // MARK: - Header (navy profile header)
     private var header: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Profile")
-                .font(.raahaTitle)
-                .foregroundStyle(ProfilePalette.headerText)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: 12) {
+                Text("Profile")
+                    .font(.raahaTitle)
+                    .foregroundStyle(ProfilePalette.headerText)
+                    .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 0)
+
+                CelestialThemeToggleButton(
+                    isDarkMode: Binding(
+                        get: { appearance.isDarkMode },
+                        set: { newValue in
+                            withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.5, dampingFraction: 0.74)) {
+                                appearance.isDarkMode = newValue
+                            }
+                        }
+                    )
+                )
+            }
 
             HStack(spacing: 18) {
                 // Avatar with verified badge
@@ -209,12 +225,7 @@ struct ProfileView: View {
         .padding(.top, 8)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
-                .fill(ProfilePalette.headerFill)
-                .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, x: 0, y: 6)
-                .ignoresSafeArea(edges: .top)
-        }
+        .background { TabHeaderBackground() }
     }
 
     // MARK: - Edit Profile Section
@@ -235,73 +246,6 @@ struct ProfileView: View {
             }
             .padding(.horizontal, 14)
             .profileCard(radius: 24)
-        }
-    }
-
-    // MARK: - Appearance Section
-    private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Appearance")
-
-            HStack(spacing: 12) {
-                Image(systemName: appearance.isDarkMode ? "moon.fill" : "sun.max.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.accentMuted)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Circle()
-                            .fill(Theme.surfaceElevated)
-                            .background(.ultraThinMaterial, in: Circle())
-                    )
-                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
-                    .contentTransition(.symbolEffect(.replace))
-                    .accessibilityHidden(true)
-
-                Toggle(
-                    "Dark Mode",
-                    isOn: Binding(
-                        get: { appearance.isDarkMode },
-                        set: { appearance.isDarkMode = $0 }
-                    )
-                    .animation(.easeInOut(duration: 0.25))
-                )
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .tint(Theme.accent)
-                    .accessibilityLabel("Dark Mode")
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .profileCard(radius: 24)
-
-            #if DEBUG
-            NavigationLink {
-                ThemePreviewView()
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "paintpalette.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Theme.accentSoft))
-                        .overlay(Circle().stroke(Theme.border, lineWidth: 1))
-
-                    Text("Theme Tokens & Contrast")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.textTertiary)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .profileCard(radius: 24)
-            }
-            .buttonStyle(.plain)
-            #endif
         }
     }
 
@@ -991,18 +935,165 @@ private struct FrequentLocationEditor: View {
     }
 }
 
+// MARK: - Creative Celestial Theme Switcher
+
+/// Animated sky pill button that morphs between a sunlit day sky (sun + clouds)
+/// and a twilight indigo sky (eclipse-carved crescent moon + twinkling stars).
+private struct CelestialThemeToggleButton: View {
+    @Binding var isDarkMode: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var toggleSpin = 0.0
+    @State private var twinkle = false
+
+    private let width: CGFloat = 72
+    private let height: CGFloat = 36
+    private let thumbSize: CGFloat = 28
+
+    var body: some View {
+        Button {
+            if !reduceMotion {
+                withAnimation(.spring(response: 0.52, dampingFraction: 0.70)) {
+                    toggleSpin += isDarkMode ? -180 : 180
+                }
+            }
+            isDarkMode.toggle()
+        } label: {
+            ZStack {
+                // Sky backdrop
+                Capsule(style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: isDarkMode
+                                ? [Color(red: 0x16 / 255, green: 0x13 / 255, blue: 0x3A / 255), Color(red: 0x31 / 255, green: 0x2C / 255, blue: 0x6B / 255)]
+                                : [Color(red: 0x5E / 255, green: 0xA8 / 255, blue: 0xF5 / 255), Color(red: 0xF9 / 255, green: 0xDF / 255, blue: 0xA7 / 255)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                // Daytime drifting cloud puffs
+                Group {
+                    Capsule()
+                        .fill(Color.white.opacity(0.85))
+                        .frame(width: 14, height: 6)
+                        .offset(x: isDarkMode ? 24 : 13, y: isDarkMode ? 12 : 5)
+
+                    Capsule()
+                        .fill(Color.white.opacity(0.68))
+                        .frame(width: 10, height: 5)
+                        .offset(x: isDarkMode ? 28 : 18, y: isDarkMode ? -10 : -6)
+                }
+                .opacity(isDarkMode ? 0 : 1)
+                .scaleEffect(isDarkMode ? 0.5 : 1)
+
+                // Nighttime twinkling stars
+                Group {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(Color(red: 0xF3 / 255, green: 0xEE / 255, blue: 0xE4 / 255))
+                        .scaleEffect(twinkle && !reduceMotion ? 1.15 : 0.78)
+                        .offset(x: isDarkMode ? -18 : -28, y: isDarkMode ? -6 : -14)
+
+                    Circle()
+                        .fill(Color(red: 0xC4 / 255, green: 0xB5 / 255, blue: 0xFD / 255))
+                        .frame(width: 3, height: 3)
+                        .scaleEffect(twinkle && !reduceMotion ? 0.75 : 1.2)
+                        .offset(x: isDarkMode ? -9 : -20, y: isDarkMode ? 6 : 14)
+
+                    Circle()
+                        .fill(Color.white.opacity(0.85))
+                        .frame(width: 2.5, height: 2.5)
+                        .offset(x: isDarkMode ? -23 : -30, y: isDarkMode ? 4 : 12)
+                }
+                .opacity(isDarkMode ? 1 : 0)
+
+                // Sliding sun <-> eclipse-carved crescent moon orb
+                celestialOrb
+                    .frame(maxWidth: .infinity, alignment: isDarkMode ? .trailing : .leading)
+                    .padding(.horizontal, 4)
+            }
+            .frame(width: width, height: height)
+            .clipShape(Capsule(style: .continuous))
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(
+                        isDarkMode ? Color.white.opacity(0.22) : Color.white.opacity(0.55),
+                        lineWidth: 1.2
+                    )
+            )
+            .shadow(
+                color: isDarkMode ? Theme.shadowTint.opacity(0.35) : Color.black.opacity(0.14),
+                radius: 8,
+                y: 3
+            )
+        }
+        .buttonStyle(TactileButtonStyle(scale: 0.93))
+        .sensoryFeedback(.impact(weight: .medium), trigger: isDarkMode)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
+                twinkle = true
+            }
+        }
+        .accessibilityLabel("Theme mode")
+        .accessibilityValue(isDarkMode ? "Dark Mode" : "Light Mode")
+        .accessibilityHint("Double tap to switch between light mode and dark mode")
+    }
+
+    private var celestialOrb: some View {
+        ZStack {
+            // Soft outer glow
+            Circle()
+                .fill(
+                    isDarkMode
+                        ? Color(red: 0x8F / 255, green: 0x89 / 255, blue: 0xFF / 255).opacity(0.36)
+                        : Color(red: 0xFB / 255, green: 0xBF / 255, blue: 0x24 / 255).opacity(0.42)
+                )
+                .frame(width: thumbSize + 4, height: thumbSize + 4)
+                .blur(radius: 3)
+
+            // Sun rays in Light mode
+            ForEach(0..<8, id: \.self) { index in
+                Capsule()
+                    .fill(Color(red: 0xFE / 255, green: 0xF0 / 255, blue: 0x8A / 255))
+                    .frame(width: 2, height: 4.5)
+                    .offset(y: -12.5)
+                    .rotationEffect(.degrees(Double(index) * 45 + (reduceMotion ? 0 : toggleSpin * 0.25)))
+            }
+            .opacity(isDarkMode ? 0 : 0.95)
+            .scaleEffect(isDarkMode ? 0.3 : 1)
+
+            // Main orb with eclipse cutout for crescent moon in Dark mode
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: isDarkMode
+                                ? [Color(red: 0xF9 / 255, green: 0xF6 / 255, blue: 0xF0 / 255), Color(red: 0xD8 / 255, green: 0xD4 / 255, blue: 0xF2 / 255)]
+                                : [Color(red: 0xFE / 255, green: 0xF0 / 255, blue: 0x8A / 255), Color(red: 0xF5 / 255, green: 0x9E / 255, blue: 0x0B / 255)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 20, height: 20)
+
+                Circle()
+                    .fill(Color.black)
+                    .frame(width: 17, height: 17)
+                    .offset(x: isDarkMode ? 6.5 : 22, y: isDarkMode ? -5.5 : -18)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+            .rotationEffect(.degrees(reduceMotion ? 0 : (isDarkMode ? -18 : toggleSpin)))
+        }
+        .frame(width: thumbSize, height: thumbSize)
+    }
+}
+
 // MARK: - Profile header palette
 private enum ProfilePalette {
-    /// Deep indigo navy (#1E1B4B) used by the profile header in light mode.
+    /// Deep indigo navy (#1E1B4B) used by the white trips pill text.
     static let navy = Color(red: 0x1E / 255, green: 0x1B / 255, blue: 0x4B / 255)
-
-    /// Navy in light mode; a slightly lifted indigo in dark mode so the header
-    /// still separates from the dark screen background.
-    static let headerFill = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0x2C / 255, green: 0x27 / 255, blue: 0x61 / 255, alpha: 1)
-            : UIColor(red: 0x1E / 255, green: 0x1B / 255, blue: 0x4B / 255, alpha: 1)
-    })
 
     static let headerText = Color.white
 

@@ -95,7 +95,7 @@ struct ExploreView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Explore")
                     .font(.raahaTitle)
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(Color.white)
                     .accessibilityAddTraits(.isHeader)
 
                 HStack(spacing: 12) {

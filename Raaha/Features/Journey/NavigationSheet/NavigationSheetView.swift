@@ -231,6 +231,7 @@ struct NavigationSheetView: View {
 
 // MARK: - Comprehensive Previews
 
+#if DEBUG
 #Preview("Fastest Walk→Train→Auto (Light)") {
     NavigationSheetView(
         viewModel: NavigationSheetViewModel(legs: NavigationSheetScenarios.all[0].legs, currentIndex: 0)
@@ -262,3 +263,4 @@ struct NavigationSheetView: View {
         viewModel: NavigationSheetViewModel(legs: NavigationSheetScenarios.all[15].legs, currentIndex: 0)
     )
 }
+#endif

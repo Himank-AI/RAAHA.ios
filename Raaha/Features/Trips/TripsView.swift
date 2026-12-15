@@ -79,7 +79,7 @@ struct TripsView: View {
             }
             .contentMargins(.bottom, 24, for: .scrollContent)
         }
-        .background(Color.beigePrimaryBackground.ignoresSafeArea())
+        .background(Theme.background.ignoresSafeArea())
         .navyHeaderChrome()
         .onAppear {
             if reduceMotion {
@@ -174,13 +174,13 @@ struct TripsView: View {
                         }
 
                         if index < trips.count - 1 {
-                            HairlineDivider(color: Color.beigeDivider)
+                            HairlineDivider(color: Theme.border)
                                 .padding(.leading, 52)
                         }
                     }
                 }
                 .padding(.horizontal, 14)
-                .paletteCard(radius: 22)
+                .lightCard(radius: 22)
             }
         }
     }
@@ -217,7 +217,7 @@ struct TripsHeader: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Your plans, saved routes, and recent trips")
                     .font(.raahaCaption)
-                    .foregroundStyle(Color.beigeElevated)
+                    .foregroundStyle(Color.white.opacity(0.78))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
@@ -241,15 +241,15 @@ private struct TripsSectionTitle: View {
         HStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.indigoTextPrimary)
+                .foregroundStyle(Theme.textPrimary)
 
             if let count, count > 0 {
                 Text("\(count)")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.indigoAccent)
+                    .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(Color.indigoSoftFill))
+                    .background(Capsule().fill(Theme.accentSoft))
             }
 
             Spacer(minLength: 0)
@@ -316,7 +316,7 @@ private struct FeaturedJourneySurface: View {
                 Text("FREQUENT JOURNEY")
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(1.15)
-                    .foregroundStyle(Color.indigoTextSecondary)
+                    .foregroundStyle(Theme.textSecondary)
                 Spacer(minLength: 8)
                 JourneyStatusBadge(text: journey.badge)
             }
@@ -330,7 +330,7 @@ private struct FeaturedJourneySurface: View {
                 )
                 Image(systemName: "arrow.right")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.indigoTextTertiary)
+                    .foregroundStyle(Theme.textTertiary)
                     .accessibilityHidden(true)
                 locationColumn(
                     symbol: "briefcase.fill",
@@ -340,7 +340,7 @@ private struct FeaturedJourneySurface: View {
                 )
             }
 
-            HairlineDivider(color: Color.beigeDivider)
+            HairlineDivider(color: Theme.border)
 
             ViewThatFits(in: .horizontal) {
                 detailRow(showsTitle: true)
@@ -350,15 +350,15 @@ private struct FeaturedJourneySurface: View {
         .padding(16)
         .background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.beigeCard)
+                .fill(Theme.surface)
         }
         .overlay { featuredHighlight }
         .overlay {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .stroke(Color.beigeDivider, lineWidth: 1)
+                .stroke(Theme.border, lineWidth: 1)
         }
         .shadow(
-            color: Color.journeyDarkBackground.opacity(pressed ? 0.12 : 0.06),
+            color: Theme.shadowTint.opacity(pressed ? 0.12 : 0.06),
             radius: pressed ? 16 : 12,
             y: pressed ? 8 : 4
         )
@@ -368,18 +368,18 @@ private struct FeaturedJourneySurface: View {
         HStack(spacing: 8) {
             HStack(spacing: -6) {
                 ForEach(Array(journey.modes.enumerated()), id: \.offset) { _, mode in
-                    PaletteModeBadge(mode: mode, size: 28, ring: Color.beigeCard)
+                    PaletteModeBadge(mode: mode, size: 28, ring: Theme.surface)
                 }
             }
             Text(journey.modeSummary)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.indigoTextSecondary)
+                .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Spacer(minLength: 6)
             Text(journey.durationText)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color.indigoTextPrimary)
+                .foregroundStyle(Theme.textPrimary)
             viewRouteArrow(showsTitle: showsTitle)
         }
     }
@@ -405,9 +405,9 @@ private struct FeaturedJourneySurface: View {
     private func locationIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Color.indigoAccent)
+            .foregroundStyle(Theme.accent)
             .frame(width: 30, height: 30)
-            .background(Circle().fill(Color.indigoSoftFill))
+            .background(Circle().fill(Theme.accentSoft))
             .accessibilityHidden(true)
     }
 
@@ -415,10 +415,10 @@ private struct FeaturedJourneySurface: View {
         VStack(alignment: alignment, spacing: 1) {
             Text(role)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.indigoTextSecondary)
+                .foregroundStyle(Theme.textSecondary)
             Text(place)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.indigoTextPrimary)
+                .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -436,10 +436,10 @@ private struct FeaturedJourneySurface: View {
                 .offset(x: pressed && !reduceMotion ? 4 : 0)
                 .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.7), value: pressed)
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(Theme.onAccent)
         .padding(.horizontal, showsTitle ? 12 : 9)
         .padding(.vertical, 7)
-        .background(Capsule().fill(Color.indigoAccent))
+        .background(Capsule().fill(Theme.accent))
         .accessibilityHidden(true)
     }
 
@@ -512,7 +512,7 @@ struct TripsSegmentedControl: View {
                 } label: {
                     Text(filter.rawValue)
                         .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.indigoTextPrimary : Color.beigeElevated)
+                        .foregroundStyle(isSelected ? Theme.onAccent : Theme.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
@@ -520,7 +520,7 @@ struct TripsSegmentedControl: View {
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(Color.beigeCard)
+                                    .fill(Theme.accent)
                                     .matchedGeometryEffect(id: "trips-filter", in: namespace)
                             }
                         }
@@ -531,8 +531,8 @@ struct TripsSegmentedControl: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(Color.journeyDarkElevated))
-        .overlay(Capsule().stroke(Color.beigeElevated.opacity(0.18), lineWidth: 1))
+        .background(Capsule().fill(Theme.background))
+        .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -548,10 +548,10 @@ struct PaletteModeBadge: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color.beigeCard)
-            Circle().fill(mode.paletteColor.opacity(0.14))
+            Circle().fill(Theme.surface)
+            Circle().fill(mode.color.opacity(0.14))
             ModeGlyph(mode: mode)
-                .foregroundStyle(mode.paletteColor)
+                .foregroundStyle(mode.color)
                 .frame(width: size * 0.5, height: size * 0.5)
         }
         .frame(width: size, height: size)
@@ -613,7 +613,7 @@ private struct UpcomingTripsCarousel: View {
                     ForEach(trips) { trip in
                         let active = trip.id == activeID
                         Capsule()
-                            .fill(active ? Color.indigoAccent : Color.indigoTextTertiary.opacity(0.45))
+                            .fill(active ? Theme.accent : Theme.textTertiary.opacity(0.45))
                             .frame(width: active ? 16 : 6, height: 6)
                     }
                 }
@@ -648,7 +648,7 @@ struct UpcomingJourneyCard: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(trip.scheduledDate)
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.indigoTextSecondary)
+                                .foregroundStyle(Theme.textSecondary)
                             JourneyStatusBadge(text: trip.countdownText)
                         }
                         Spacer()
@@ -658,13 +658,13 @@ struct UpcomingJourneyCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(trip.title)
                             .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(Color.indigoTextPrimary)
+                            .foregroundStyle(Theme.textPrimary)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("\(trip.origin) → \(trip.destination)")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(Color.indigoTextSecondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -676,16 +676,16 @@ struct UpcomingJourneyCard: View {
             }
             .buttonStyle(.plain)
 
-            HairlineDivider(color: Color.beigeDivider)
+            HairlineDivider(color: Theme.border)
 
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(trip.estimatedDuration) · \(trip.estimatedFare)")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.indigoTextPrimary)
+                        .foregroundStyle(Theme.textPrimary)
                     Text(trip.primaryMode.title)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.indigoTextSecondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
                 Button {
@@ -694,19 +694,19 @@ struct UpcomingJourneyCard: View {
                 } label: {
                     Text("Start Live Trip")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Theme.onAccent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.indigoAccent))
+                        .background(Capsule().fill(Theme.accent))
                 }
                 .buttonStyle(LiveTripButtonStyle())
                 .sensoryFeedback(.impact(weight: .medium), trigger: livePulse)
             }
         }
         .padding(16)
-        .paletteCard(radius: 22)
+        .lightCard(radius: 22)
         .opacity(revealed || reduceMotion ? 1 : 0)
         .offset(y: revealed || reduceMotion ? 0 : 18)
         .scaleEffect(reduceMotion || isSelected ? 1 : 0.975)
@@ -749,12 +749,12 @@ struct SavedJourneyCard: View {
                     Button(action: onToggleBookmark) {
                         Image(systemName: journey.isBookmarked ? "heart.fill" : "heart")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.indigoAccent)
+                            .foregroundStyle(Theme.accent)
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, value: journey.isBookmarked)
                             .frame(width: 32, height: 32)
-                            .background(Circle().fill(Color.beigeCard))
-                            .overlay(Circle().stroke(Color.beigeDivider, lineWidth: 1))
+                            .background(Circle().fill(Theme.surface))
+                            .overlay(Circle().stroke(Theme.border, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .padding(8)
@@ -765,11 +765,11 @@ struct SavedJourneyCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(journey.name)
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.indigoTextPrimary)
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Text(journey.route)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.indigoTextSecondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -779,13 +779,13 @@ struct SavedJourneyCard: View {
                 .frame(width: cardWidth, alignment: .leading)
             }
             .frame(width: cardWidth)
-            .background(Color.beigeCard)
+            .background(Theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(Color.beigeDivider, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: 1)
             }
-            .shadow(color: Color.journeyDarkBackground.opacity(0.08), radius: 12, y: 5)
+            .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, y: 5)
         }
         .buttonStyle(SavedCardButtonStyle())
         .opacity(appeared ? 1 : 0)
@@ -812,10 +812,10 @@ struct JourneyStatusBadge: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Color.indigoAccent)
+            .foregroundStyle(Theme.accent)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Color.indigoSoftFill))
+            .background(Capsule().fill(Theme.accentSoft))
     }
 }
 
@@ -836,17 +836,17 @@ struct TripsEmptyState: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.indigoTextPrimary)
+                    .foregroundStyle(Theme.textPrimary)
                 Text(message)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color.indigoTextSecondary)
+                    .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .paletteCard(radius: 18)
+        .lightCard(radius: 18)
     }
 }
 
@@ -859,7 +859,7 @@ private struct RecentTripRow: View {
 
     var body: some View {
         Button(action: action) {
-            let modeColor = TransportMode.mode(for: trip.mode)?.paletteColor ?? Color.indigoMuted
+            let modeColor = TransportMode.mode(for: trip.mode)?.color ?? Theme.accentMuted
 
             HStack(spacing: 12) {
                 ZStack {
@@ -883,11 +883,11 @@ private struct RecentTripRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(trip.route)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.indigoTextPrimary)
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Text("\(trip.mode) · \(trip.day), \(trip.time)")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.indigoTextSecondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                 }
 
@@ -895,10 +895,10 @@ private struct RecentTripRow: View {
 
                 Text("Repeat")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.indigoAccent)
+                    .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.indigoSoftFill))
+                    .background(Capsule().fill(Theme.accentSoft))
             }
             .padding(.vertical, 12)
             .contentShape(Rectangle())
@@ -926,20 +926,20 @@ private struct TripsPlannerCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Not sure where to go?")
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color.beigeCard)
+                        .foregroundStyle(Theme.textPrimary)
                     Text("Try our Smart Route Planner")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color.beigeElevated)
+                        .foregroundStyle(Theme.textSecondary)
                 }
 
                 Spacer(minLength: 8)
 
                 Image(systemName: "arrow.right")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Theme.onAccent)
                     .frame(width: 46, height: 46)
-                    .background(Circle().fill(Color.indigoAccent))
-                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                    .background(Circle().fill(Theme.accent))
+                    .overlay(Circle().stroke(Theme.onAccent.opacity(0.18), lineWidth: 1))
                     .accessibilityHidden(true)
             }
             .padding(.leading, 20)
@@ -950,13 +950,17 @@ private struct TripsPlannerCard: View {
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color.journeyDarkElevated, Color.journeyDarkBackground],
+                            colors: [Theme.surfaceElevated, Theme.surface],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
             )
-            .shadow(color: Color.journeyDarkBackground.opacity(0.18), radius: 14, y: 6)
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(Theme.border, lineWidth: 1)
+            )
+            .shadow(color: Theme.shadowTint.opacity(0.12), radius: 14, y: 6)
         }
         .buttonStyle(TactileButtonStyle(scale: 0.985))
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
