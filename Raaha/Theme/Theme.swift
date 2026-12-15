@@ -3,6 +3,7 @@ import UIKit
 
 /// Single source of truth for Raaha's Warm Beige & Deep Indigo theme across Light, Dark, and High-Contrast modes.
 /// All colors resolve dynamically from `Assets.xcassets` Color Sets with `Any`, `Dark`, and `High Contrast` slots.
+/// Dark mode is the role-inverted counterpart of light mode (beige ↔ deep indigo), not a separate visual theme.
 enum Theme {
 
     // MARK: - Core Semantic Tokens (SwiftUI Color)
@@ -141,19 +142,21 @@ enum Theme {
         }
     }
 
+    /// Dark values are the role-inverted counterparts of light (beige ↔ deep indigo),
+    /// keeping the same visual hierarchy rather than an independently designed dark theme.
     static let allTokenSpecs: [TokenSpec] = [
         TokenSpec(name: "background", role: "Primary background", lightHex: 0xF3EEE4, darkHex: 0x1E1B4B, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: background),
-        TokenSpec(name: "backgroundSecondary", role: "Secondary background", lightHex: 0xF9F6F0, darkHex: 0x252156, isDerivedDark: true, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: backgroundSecondary),
-        TokenSpec(name: "surface", role: "Card surface", lightHex: 0xF9F6F0, darkHex: 0x262254, isDerivedDark: true, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: surface),
-        TokenSpec(name: "surfaceElevated", role: "Elevated / inputs", lightHex: 0xE5DCCB, darkHex: 0x2E2A5A, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: surfaceElevated),
-        TokenSpec(name: "border", role: "Divider / border", lightHex: 0xEBE4D6, darkHex: 0x3A3670, isDerivedDark: true, color: border),
+        TokenSpec(name: "backgroundSecondary", role: "Secondary background", lightHex: 0xF9F6F0, darkHex: 0x322F5A, isDerivedDark: true, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: backgroundSecondary),
+        TokenSpec(name: "surface", role: "Card surface", lightHex: 0xF9F6F0, darkHex: 0x3D3A62, isDerivedDark: true, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: surface),
+        TokenSpec(name: "surfaceElevated", role: "Elevated / inputs", lightHex: 0xE5DCCB, darkHex: 0x4A476C, pairedBackgroundLight: 0x1E1B4B, pairedBackgroundDark: 0xF3EEE4, color: surfaceElevated),
+        TokenSpec(name: "border", role: "Divider / border", lightHex: 0xEBE4D6, darkHex: 0x5B5879, isDerivedDark: true, color: border),
         TokenSpec(name: "accent", role: "Primary accent (Indigo)", lightHex: 0x4338CA, darkHex: 0x8F89FF, isDerivedDark: true, pairedBackgroundLight: 0xF3EEE4, pairedBackgroundDark: 0x1E1B4B, color: accent),
         TokenSpec(name: "accentSoft", role: "Soft indigo fill", lightHex: 0x4338CA, darkHex: 0x8F89FF, lightAlpha: 0.12, darkAlpha: 0.16, isDerivedDark: true, color: accentSoft),
-        TokenSpec(name: "accentMuted", role: "Slate / muted indigo", lightHex: 0x6366A0, darkHex: 0x9FA2DC, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x2E2A5A, color: accentMuted),
+        TokenSpec(name: "accentMuted", role: "Slate / muted indigo", lightHex: 0x6366A0, darkHex: 0x9FA2DC, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x4A476C, color: accentMuted),
         TokenSpec(name: "onAccent", role: "Text on accent", lightHex: 0xF9F6F0, darkHex: 0x1E1B4B, isDerivedLight: true, isDerivedDark: true, pairedBackgroundLight: 0x4338CA, pairedBackgroundDark: 0x8F89FF, color: onAccent),
         TokenSpec(name: "textPrimary", role: "Primary text", lightHex: 0x1E1B4B, darkHex: 0xF3EEE4, isDerivedDark: true, pairedBackgroundLight: 0xF3EEE4, pairedBackgroundDark: 0x1E1B4B, color: textPrimary),
         TokenSpec(name: "textSecondary", role: "Secondary text", lightHex: 0x5B5A7A, darkHex: 0xB9B7D6, isDerivedDark: true, pairedBackgroundLight: 0xF3EEE4, pairedBackgroundDark: 0x1E1B4B, color: textSecondary),
-        TokenSpec(name: "textTertiary", role: "Tertiary text (non-essential)", lightHex: 0x8B89A6, darkHex: 0x8B89A6, isDerivedDark: true, pairedBackgroundLight: 0xF3EEE4, pairedBackgroundDark: 0x1E1B4B, color: textTertiary),
+        TokenSpec(name: "textTertiary", role: "Tertiary text (non-essential)", lightHex: 0x8B89A6, darkHex: 0x9E9AA7, isDerivedDark: true, pairedBackgroundLight: 0xF3EEE4, pairedBackgroundDark: 0x1E1B4B, color: textTertiary),
         TokenSpec(name: "success", role: "Arrived / on time", lightHex: 0x166534, darkHex: 0x4ADE80, isDerivedLight: true, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: success),
         TokenSpec(name: "warning", role: "Delay / warning", lightHex: 0x92400E, darkHex: 0xFBBF24, isDerivedLight: true, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: warning),
         TokenSpec(name: "danger", role: "Error / missed", lightHex: 0xB91C1C, darkHex: 0xF87171, isDerivedLight: true, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: danger),
@@ -163,7 +166,7 @@ enum Theme {
         TokenSpec(name: "modeBus", role: "Mode: Bus", lightHex: 0x355980, darkHex: 0x5B7FA6, isDerivedLight: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: mode(.bus)),
         TokenSpec(name: "modeCab", role: "Mode: Cab", lightHex: 0x5B4B7A, darkHex: 0x7A6A9A, isDerivedLight: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: mode(.cab)),
         TokenSpec(name: "modeTrain", role: "Mode: Train", lightHex: 0x324673, darkHex: 0x4A5F8C, isDerivedLight: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: mode(.train)),
-        TokenSpec(name: "modeMetro", role: "Mode: Metro", lightHex: 0x4338CA, darkHex: 0x4338CA, isDerivedLight: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: mode(.metro))
+        TokenSpec(name: "modeMetro", role: "Mode: Metro", lightHex: 0x4338CA, darkHex: 0x8F89FF, isDerivedLight: true, isDerivedDark: true, pairedBackgroundLight: 0xF9F6F0, pairedBackgroundDark: 0x1E1B4B, color: mode(.metro))
     ]
 
     static func relativeLuminance(hex: UInt32) -> Double {

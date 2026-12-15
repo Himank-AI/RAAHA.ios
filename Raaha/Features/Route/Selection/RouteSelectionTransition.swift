@@ -17,9 +17,21 @@ struct RouteSheetLayout {
     var safeTop: CGFloat
     var safeBottom: CGFloat
     var expandedContentHeight: CGFloat? = nil
+    var compactContentHeight: CGFloat? = nil
 
-    var minimizedHeight: CGFloat { 76 }
-    var compactHeight: CGFloat { 236 }
+    var minimizedHeight: CGFloat { 72 }
+
+    /// Compact selected-route summary: content-sized, edge-to-edge at the bottom (includes safe area).
+    var compactHeight: CGFloat {
+        let measured = compactContentHeight ?? 196
+        let target = measured + safeBottom
+        return min(max(target, 180 + safeBottom), containerHeight * 0.46)
+    }
+
+    /// Only the minimized peek floats above the home indicator.
+    var minimizedFloatingGap: CGFloat {
+        max(safeBottom, 8) + 8
+    }
 
     var expandedHeight: CGFloat {
         let ceiling = max(containerHeight - safeTop - 12, compactHeight + 80)
@@ -46,11 +58,12 @@ struct RouteSheetLayout {
         return min(max((compactHeight - height) / span, 0), 1)
     }
 
-    /// Distance from the bottom of the screen to the top of the sheet, including the floating margin.
+    /// Distance from the bottom of the screen to the top of the sheet.
+    /// Expanded and compact are full-width and flush to the bottom.
     func footprint(for detent: RouteSheetDetent) -> CGFloat {
         let height = height(for: detent)
-        let expansion = expansion(for: height)
-        return height + (1 - expansion) * (safeBottom + 8)
+        let minimized = minimizedAmount(for: height)
+        return height + minimized * minimizedFloatingGap
     }
 
     func rubberClamp(_ height: CGFloat) -> CGFloat {
@@ -99,6 +112,7 @@ struct RouteSheetLayout {
 
 struct MapFrameRequest: Equatable {
     var token: Int = 0
+    var routeKind: RouteKind = .fastest
     var bottomCoverage: CGFloat = 280
     var topCoverage: CGFloat = 120
     var viewport: CGSize = CGSize(width: 390, height: 844)
@@ -126,6 +140,7 @@ final class RouteSelectionTransition {
     var isDrawing = false
     var frameRequest = MapFrameRequest()
     var expandedContentHeight: CGFloat?
+    var compactContentHeight: CGFloat?
 
     @ObservationIgnored private var didPrepare = false
     @ObservationIgnored private var selectionGeneration = 0
@@ -163,13 +178,23 @@ final class RouteSelectionTransition {
 
     func prepare(layout: RouteSheetLayout) {
         guard layout.containerHeight > 100 else { return }
-        if !didPrepare {
+        let isFirst = !didPrepare
+        if isFirst {
             didPrepare = true
             sheetHeight = layout.expandedHeight
-            return
+        } else {
+            guard !isDragging else { return }
+            switch detent {
+            case .expanded:
+                sheetHeight = layout.expandedHeight
+            case .compact:
+                sheetHeight = layout.compactHeight
+            case .minimized:
+                sheetHeight = layout.minimizedHeight
+            }
         }
-        guard !isDragging, detent == .expanded else { return }
-        sheetHeight = layout.expandedHeight
+        // Layout-driven prepares should snap without fighting sheet measurement.
+        requestFrame(layout: layout, animated: false)
     }
 
     func select(_ kind: RouteKind, layout: RouteSheetLayout, reduceMotion: Bool) {
@@ -188,6 +213,9 @@ final class RouteSelectionTransition {
             mappedKind = kind
             displayProgress = CGFloat(max(MockData.route(kind).chain.count, 1))
         }
+
+        // Reframe immediately for the newly selected journey coordinates.
+        requestFrame(layout: layout, animated: !reduceMotion)
 
         let delay: UInt64 = reduceMotion ? 0 : 110_000_000
         collapseTask = Task { @MainActor [weak self] in
@@ -258,14 +286,27 @@ final class RouteSelectionTransition {
     }
 
     private func revealMap(layout: RouteSheetLayout, detent: RouteSheetDetent, reduceMotion: Bool, replayDraw: Bool) {
+        requestFrame(layout: layout, detent: detent, animated: !reduceMotion)
+        playDraw(force: replayDraw, reduceMotion: reduceMotion)
+    }
+
+    /// Frames the selected journey inside the map area that remains above the sheet.
+    private func requestFrame(layout: RouteSheetLayout, detent: RouteSheetDetent? = nil, animated: Bool) {
+        let activeDetent = detent ?? self.detent
+        let detentFootprint = layout.footprint(for: activeDetent)
+        let liveMinimized = layout.minimizedAmount(for: sheetHeight)
+        let liveFootprint = sheetHeight + liveMinimized * layout.minimizedFloatingGap
+        let sheetFootprint = max(detentFootprint, liveFootprint)
+        // Chrome (back button + title) sits over the map via safeAreaInset.
+        let chromeHeight: CGFloat = 52
         frameRequest = MapFrameRequest(
             token: frameRequest.token + 1,
-            bottomCoverage: layout.footprint(for: detent) + 20,
-            topCoverage: layout.safeTop + 16,
+            routeKind: selectedKind,
+            bottomCoverage: sheetFootprint + 28,
+            topCoverage: max(layout.safeTop, 59) + chromeHeight,
             viewport: CGSize(width: layout.containerWidth, height: layout.containerHeight),
-            animated: !reduceMotion
+            animated: animated
         )
-        playDraw(force: replayDraw, reduceMotion: reduceMotion)
     }
 
     private func playDraw(force: Bool, reduceMotion: Bool) {
@@ -378,38 +419,115 @@ enum RouteGeometry {
         return result
     }
 
-    static func framedRegion(bottomCoverage: CGFloat, topCoverage: CGFloat, viewport: CGSize) -> MKCoordinateRegion {
-        let fallback = MKCoordinateRegion(
-            center: MockData.mapCenter,
-            span: MKCoordinateSpan(latitudeDelta: 0.24, longitudeDelta: 0.24)
-        )
-        let coords = MockData.routeCoordinates
-        guard coords.count >= 2, viewport.width > 1, viewport.height > 1 else { return fallback }
+    /// Journey coordinates used for camera fitting: origin, destination, and every
+    /// intermediate point along the selected route's transport segments.
+    static func fittingCoordinates(
+        for option: RouteOption,
+        source: [CLLocationCoordinate2D] = MockData.routeCoordinates
+    ) -> [CLLocationCoordinate2D] {
+        let segmentPoints = segments(for: option, source: source).flatMap(\.coordinates)
+        var coords: [CLLocationCoordinate2D] = []
+        if let first = source.first { coords.append(first) }
+        coords.append(contentsOf: segmentPoints)
+        if let last = source.last { coords.append(last) }
+        return coords.isEmpty ? source : coords
+    }
 
-        let latitudes = coords.map(\.latitude)
-        let longitudes = coords.map(\.longitude)
-        guard let minLat = latitudes.min(), let maxLat = latitudes.max(),
-              let minLon = longitudes.min(), let maxLon = longitudes.max() else { return fallback }
+    /// Map rect that keeps the full journey visible in the band above the sheet.
+    static func framedMapRect(
+        coordinates: [CLLocationCoordinate2D],
+        bottomCoverage: CGFloat,
+        topCoverage: CGFloat,
+        viewport: CGSize
+    ) -> MKMapRect {
+        let fallbackCoords: [CLLocationCoordinate2D] = {
+            if coordinates.count >= 2 { return coordinates }
+            return [MockData.origin, MockData.destination]
+        }()
 
-        let latSpan = max(maxLat - minLat, 0.02)
-        let lonSpan = max(maxLon - minLon, 0.02)
-        let top = min(max(topCoverage, 0), viewport.height * 0.45)
-        let bottom = min(max(bottomCoverage, 0), viewport.height * 0.72)
-        let usable = max(viewport.height - top - bottom, viewport.height * 0.3)
+        var rect = MKMapRect.null
+        for coordinate in fallbackCoords {
+            let point = MKMapPoint(coordinate)
+            let pointRect = MKMapRect(x: point.x, y: point.y, width: 1, height: 1)
+            rect = rect.isNull ? pointRect : rect.union(pointRect)
+        }
+
+        guard !rect.isNull, !rect.isEmpty, viewport.width > 1, viewport.height > 1 else {
+            return MKMapRect(
+                origin: MKMapPoint(MockData.origin),
+                size: MKMapSize(width: 20_000, height: 20_000)
+            )
+        }
+
+        let centerLatitude = fallbackCoords.map(\.latitude).reduce(0, +) / Double(fallbackCoords.count)
+        let metersPerPoint = MKMetersPerMapPointAtLatitude(centerLatitude)
+        let minimumMeters: Double = 900
+        let minimumPoints = minimumMeters / max(metersPerPoint, .leastNonzeroMagnitude)
+
+        if rect.size.width < minimumPoints {
+            rect = rect.insetBy(dx: -(minimumPoints - rect.size.width) / 2, dy: 0)
+        }
+        if rect.size.height < minimumPoints {
+            rect = rect.insetBy(dx: 0, dy: -(minimumPoints - rect.size.height) / 2)
+        }
+
+        // Modest padding so markers stay inside the usable band without city-scale zoom-out.
+        let padX = max(rect.size.width * 0.16, minimumPoints * 0.1)
+        let padY = max(rect.size.height * 0.18, minimumPoints * 0.1)
+        rect = rect.insetBy(dx: -padX, dy: -padY)
+
+        let top = min(max(topCoverage, 0), viewport.height * 0.42)
+        let bottom = min(max(bottomCoverage, 0), viewport.height * 0.78)
+        let usable = max(viewport.height - top - bottom, viewport.height * 0.22)
         let verticalScale = viewport.height / usable
-        let latDelta = max(latSpan * 1.5 * verticalScale, 0.06)
-        let lonDelta = max(lonSpan * 1.55 * verticalScale, latDelta * viewport.width / max(viewport.height, 1))
 
-        let visualCenterY = top + usable / 2
-        let fraction = (viewport.height / 2 - visualCenterY) / viewport.height
-        let center = CLLocationCoordinate2D(
-            latitude: (minLat + maxLat) / 2 - latDelta * fraction,
-            longitude: (minLon + maxLon) / 2
+        let contentMidX = rect.midX
+        let contentMidY = rect.midY
+
+        // Scale so the padded journey fills the usable band, not the full screen.
+        var fittedHeight = rect.size.height * verticalScale
+        var fittedWidth = rect.size.width * verticalScale
+
+        // Preserve viewport aspect so MapCameraPosition.rect does not crop the journey.
+        let viewportAspect = viewport.width / max(viewport.height, 1)
+        if fittedWidth / max(fittedHeight, 1) < viewportAspect {
+            fittedWidth = fittedHeight * viewportAspect
+        } else if viewportAspect > 0 {
+            fittedHeight = fittedWidth / viewportAspect
+        }
+
+        let usableCenterOffset = ((top + usable / 2) - viewport.height / 2) / viewport.height
+        // Map y grows south; a negative offset (usable band above center) shifts the
+        // rect south so the journey centres inside the visible map area.
+        let originY = contentMidY - fittedHeight / 2 - usableCenterOffset * fittedHeight
+        let originX = contentMidX - fittedWidth / 2
+
+        return MKMapRect(x: originX, y: originY, width: fittedWidth, height: fittedHeight)
+    }
+
+    static func framedCameraPosition(
+        for option: RouteOption,
+        bottomCoverage: CGFloat,
+        topCoverage: CGFloat,
+        viewport: CGSize
+    ) -> MapCameraPosition {
+        let rect = framedMapRect(
+            coordinates: fittingCoordinates(for: option),
+            bottomCoverage: bottomCoverage,
+            topCoverage: topCoverage,
+            viewport: viewport
         )
-        return MKCoordinateRegion(
-            center: center,
-            span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
+        return .rect(rect)
+    }
+
+    static func framedRegion(bottomCoverage: CGFloat, topCoverage: CGFloat, viewport: CGSize) -> MKCoordinateRegion {
+        let rect = framedMapRect(
+            coordinates: fittingCoordinates(for: MockData.route(.fastest)),
+            bottomCoverage: bottomCoverage,
+            topCoverage: topCoverage,
+            viewport: viewport
         )
+        return MKCoordinateRegion(rect)
     }
 
     private static func minutes(in detail: String) -> Double {

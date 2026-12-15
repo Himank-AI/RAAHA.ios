@@ -3,24 +3,25 @@ import AVKit
 
 @main
 struct RaahaApp: App {
-    @AppStorage(AppearanceSettings.storageKey) private var isDarkMode: Bool = AppearanceSettings.defaultIsDark
+    @State private var appearance = AppearanceController()
 
     init() {
-        AppearanceSettings.registerDefaultIfNeeded()
         UIScrollView.appearance().showsVerticalScrollIndicator = false
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .preferredColorScheme(isDarkMode ? .dark : .light)
-                .animation(.easeInOut(duration: 0.25), value: isDarkMode)
+                .environment(appearance)
+                .preferredColorScheme(appearance.preferredColorScheme)
+                .animation(.easeInOut(duration: 0.25), value: appearance.isDarkMode)
                 .scrollIndicators(.hidden, axes: .vertical)
         }
     }
 }
 
 struct RootView: View {
+    @Environment(AppearanceController.self) private var appearance
     @State private var router = AppRouter()
     @State private var launch = LaunchTransitionManager()
     @State private var ads = AdImpressionTracker.shared
@@ -49,6 +50,7 @@ struct RootView: View {
         .environment(router)
         .environment(launch)
         .environment(ads)
+        .preferredColorScheme(appearance.preferredColorScheme)
     }
 }
 
@@ -151,5 +153,6 @@ struct RouteDestination: View {
 
 #Preview {
     RootView()
+        .environment(AppearanceController())
         .environment(AppRouter())
 }

@@ -5,7 +5,7 @@ struct ProfileView: View {
     // MARK: - State
     @Environment(AppRouter.self) private var router
     @Environment(AdImpressionTracker.self) private var ads
-    @AppStorage(AppearanceSettings.storageKey) private var isDarkMode: Bool = AppearanceSettings.defaultIsDark
+    @Environment(AppearanceController.self) private var appearance
     @State private var selectedCommuteModes: Set<String> = ["Bus"]
     @State private var showLogoutDialog: Bool = false
 
@@ -244,7 +244,7 @@ struct ProfileView: View {
             sectionTitle(title: "Appearance")
 
             HStack(spacing: 12) {
-                Image(systemName: isDarkMode ? "moon.fill" : "sun.max.fill")
+                Image(systemName: appearance.isDarkMode ? "moon.fill" : "sun.max.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.accentMuted)
                     .frame(width: 32, height: 32)
@@ -257,7 +257,14 @@ struct ProfileView: View {
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
 
-                Toggle("Dark Mode", isOn: $isDarkMode.animation(.easeInOut(duration: 0.25)))
+                Toggle(
+                    "Dark Mode",
+                    isOn: Binding(
+                        get: { appearance.isDarkMode },
+                        set: { appearance.isDarkMode = $0 }
+                    )
+                    .animation(.easeInOut(duration: 0.25))
+                )
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .tint(Theme.accent)
@@ -1025,6 +1032,7 @@ private extension View {
 
 #Preview("Profile - Light") {
     ProfileView()
+        .environment(AppearanceController())
         .environment(AppRouter())
         .environment(AdImpressionTracker.shared)
         .preferredColorScheme(.light)
@@ -1032,6 +1040,7 @@ private extension View {
 
 #Preview("Profile - Dark") {
     ProfileView()
+        .environment(AppearanceController())
         .environment(AppRouter())
         .environment(AdImpressionTracker.shared)
         .preferredColorScheme(.dark)

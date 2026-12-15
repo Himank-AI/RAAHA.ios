@@ -1,8 +1,8 @@
+import Observation
 import SwiftUI
 import UIKit
 
-/// Persists the user's light/dark appearance preference and seeds it from the
-/// device's current system appearance on first launch.
+/// Persistence keys and first-launch seeding for light/dark appearance.
 enum AppearanceSettings {
     static let storageKey = "isDarkMode"
 
@@ -15,3 +15,28 @@ enum AppearanceSettings {
     }
 }
 
+/// Central observable appearance state. Profile toggles this; the app root
+/// applies `.preferredColorScheme` so every screen updates immediately.
+@Observable
+final class AppearanceController {
+    var isDarkMode: Bool {
+        didSet {
+            guard oldValue != isDarkMode else { return }
+            UserDefaults.standard.set(isDarkMode, forKey: AppearanceSettings.storageKey)
+        }
+    }
+
+    var preferredColorScheme: ColorScheme {
+        isDarkMode ? .dark : .light
+    }
+
+    init(
+        userDefaults: UserDefaults = .standard,
+        registerDefaults: Bool = true
+    ) {
+        if registerDefaults {
+            AppearanceSettings.registerDefaultIfNeeded()
+        }
+        self.isDarkMode = userDefaults.bool(forKey: AppearanceSettings.storageKey)
+    }
+}

@@ -5,11 +5,6 @@ import SwiftUI
 struct NavigationSheetView: View {
     @State private var viewModel: NavigationSheetViewModel
     @State private var detent: NavigationSheetDetent = .medium
-    @State private var showsScenarioPicker = false
-
-    #if DEBUG
-    @AppStorage("useNewNavigationSheet") private var useNewNavigationSheet = true
-    #endif
 
     @Namespace private var heroArtworkNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -44,12 +39,6 @@ struct NavigationSheetView: View {
         .safeAreaInset(edge: .top) {
             topMapOverlay
         }
-        #if DEBUG
-        .sheet(isPresented: $showsScenarioPicker) {
-            ScenarioPickerSheet(viewModel: viewModel, useNewSheet: $useNewNavigationSheet)
-                .presentationDetents([.medium, .large])
-        }
-        #endif
     }
 
     // MARK: - Top Map Overlay
@@ -69,23 +58,8 @@ struct NavigationSheetView: View {
 
             Spacer(minLength: 4)
 
-            #if DEBUG
-            Button {
-                showsScenarioPicker = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(NavigationSheetTheme.textOnTint)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(NavigationSheetTheme.cardSurface))
-                    .overlay(Circle().strokeBorder(NavigationSheetTheme.accentTintStrong, lineWidth: NavigationSheetTheme.Border.hairline))
-                    .shadow(color: NavigationSheetTheme.cardShadow, radius: 6, x: 0, y: 2)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Scenario Picker")
-            #else
+            // Balance the back button width so the live pill stays centered.
             Color.clear.frame(width: 38, height: 38)
-            #endif
         }
         .padding(.horizontal, NavigationSheetTheme.Spacing.md)
         .padding(.top, NavigationSheetTheme.Spacing.xxs)
@@ -254,83 +228,6 @@ struct NavigationSheetView: View {
         reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.84)
     }
 }
-
-// MARK: - DEBUG Scenario Picker
-
-#if DEBUG
-private struct ScenarioPickerSheet: View {
-    @Bindable var viewModel: NavigationSheetViewModel
-    @Binding var useNewSheet: Bool
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Feature Flag") {
-                    Toggle("Use New Navigation Sheet", isOn: $useNewSheet)
-                        .tint(NavigationSheetTheme.accent)
-                }
-
-                Section("Current Leg Lifecycle") {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(LegLifecycleState.allCases, id: \.self) { state in
-                                Button(state.chipTitle) {
-                                    viewModel.updateCurrentLegState(state)
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(viewModel.currentLeg?.state == state ? NavigationSheetTheme.accent : .secondary)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-
-                    HStack {
-                        Button("Simulate +6m Delay") {
-                            viewModel.updateCurrentLegState(.active, delayMinutes: 6, isRerouting: false)
-                        }
-                        Spacer()
-                        Button("Rerouting") {
-                            viewModel.updateCurrentLegState(.active, delayMinutes: nil, isRerouting: true)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(NavigationSheetTheme.semanticAlert)
-                }
-
-                ForEach(NavigationSheetScenario.Category.allCases, id: \.self) { category in
-                    let items = NavigationSheetScenarios.all.filter { $0.category == category }
-                    Section(category.rawValue) {
-                        ForEach(items) { scenario in
-                            Button {
-                                viewModel.legs = scenario.legs
-                                viewModel.selectLeg(at: scenario.initialIndex)
-                                viewModel.isJourneyCompleted = scenario.startCompleted
-                                dismiss()
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(scenario.title)
-                                        .font(.headline)
-                                    Text(scenario.subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Navigation Scenarios")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-    }
-}
-#endif
 
 // MARK: - Comprehensive Previews
 

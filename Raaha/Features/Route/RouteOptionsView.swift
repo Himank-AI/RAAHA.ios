@@ -13,7 +13,8 @@ struct RouteOptionsView: View {
                 containerHeight: proxy.size.height,
                 safeTop: proxy.safeAreaInsets.top,
                 safeBottom: proxy.safeAreaInsets.bottom,
-                expandedContentHeight: model.expandedContentHeight
+                expandedContentHeight: model.expandedContentHeight,
+                compactContentHeight: model.compactContentHeight
             )
 
             ZStack(alignment: .bottom) {
@@ -43,10 +44,13 @@ struct RouteOptionsView: View {
             .onChange(of: model.expandedContentHeight) { _, _ in
                 model.prepare(layout: layout)
             }
+            .onChange(of: model.compactContentHeight) { _, _ in
+                model.prepare(layout: layout)
+            }
             .onDisappear { model.cancelPendingWork() }
         }
         .ignoresSafeArea()
-        .pushedChrome(title: "Chennai Route Options")
+        .pushedChrome()
         .sensoryFeedback(.selection, trigger: model.selectionTick)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.65), trigger: model.detent)
     }

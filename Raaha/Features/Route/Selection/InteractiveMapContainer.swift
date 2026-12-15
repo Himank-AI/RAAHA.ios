@@ -6,10 +6,12 @@ struct InteractiveMapContainer: View {
     let originTitle: String
     let destinationTitle: String
 
-    @State private var camera: MapCameraPosition = .region(
-        MKCoordinateRegion(
-            center: MockData.mapCenter,
-            span: MKCoordinateSpan(latitudeDelta: 0.24, longitudeDelta: 0.24)
+    @State private var camera: MapCameraPosition = .rect(
+        RouteGeometry.framedMapRect(
+            coordinates: RouteGeometry.fittingCoordinates(for: MockData.route(.fastest)),
+            bottomCoverage: 420,
+            topCoverage: 120,
+            viewport: CGSize(width: 390, height: 844)
         )
     )
 
@@ -18,6 +20,8 @@ struct InteractiveMapContainer: View {
         let progress = model.displayProgress
         let frameToken = model.frameRequest.token
         let segments = RouteGeometry.segments(for: option)
+        let originCoordinate = MockData.routeCoordinates.first ?? MockData.origin
+        let destinationCoordinate = MockData.routeCoordinates.last ?? MockData.destination
 
         Map(position: $camera) {
             AnimatedRoutePolyline(segments: segments, progress: progress)
@@ -31,29 +35,36 @@ struct InteractiveMapContainer: View {
                 }
             }
 
-            Annotation(originTitle, coordinate: MockData.origin, anchor: .center) {
+            Annotation(originTitle, coordinate: originCoordinate, anchor: .center) {
                 CurrentLocationMarker()
             }
 
-            Marker(destinationTitle, systemImage: "mappin", coordinate: MockData.destination)
+            Marker(destinationTitle, systemImage: "mappin", coordinate: destinationCoordinate)
                 .tint(segments.last?.mode.color ?? Theme.accent)
         }
         .mapStyle(.standard(elevation: .flat))
+        .onAppear {
+            applyFrame(model.frameRequest, animated: false)
+        }
         .onChange(of: frameToken) { _, token in
             guard token > 0 else { return }
-            let request = model.frameRequest
-            let region = RouteGeometry.framedRegion(
-                bottomCoverage: request.bottomCoverage,
-                topCoverage: request.topCoverage,
-                viewport: request.viewport
-            )
-            if request.animated {
-                withAnimation(RouteSelectionTransition.cameraSpring(reduceMotion: false)) {
-                    camera = .region(region)
-                }
-            } else {
-                camera = .region(region)
+            applyFrame(model.frameRequest, animated: model.frameRequest.animated)
+        }
+    }
+
+    private func applyFrame(_ request: MapFrameRequest, animated: Bool) {
+        let position = RouteGeometry.framedCameraPosition(
+            for: MockData.route(request.routeKind),
+            bottomCoverage: request.bottomCoverage,
+            topCoverage: request.topCoverage,
+            viewport: request.viewport
+        )
+        if animated {
+            withAnimation(RouteSelectionTransition.cameraSpring(reduceMotion: false)) {
+                camera = position
             }
+        } else {
+            camera = position
         }
     }
 }
