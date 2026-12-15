@@ -1,15 +1,25 @@
 import SwiftUI
 
 /// Screen presented when user taps "Sign Up" on the RAAHA landing or email sign-in screen.
+/// Two steps (Personal Details → Account Setup) followed by an "Account Created!" confirmation.
 struct SignUpView: View {
     let onSuccess: () -> Void
     let onNavigateToSignIn: () -> Void
 
+    private enum Stage: Equatable {
+        case personalDetails
+        case accountSetup
+        case created
+    }
+
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stage: Stage = .personalDetails
     @State private var fullName: String = ""
     @State private var email: String = ""
     @State private var phoneNumber: String = ""
     @State private var password: String = ""
+    @State private var confirmPassword: String = ""
     @State private var agreeToTerms: Bool = true
     @State private var isLoading: Bool = false
     @State private var errorMessage: String? = nil
@@ -23,7 +33,7 @@ struct SignUpView: View {
         } else if password.count < 8 {
             return (2, "Fair", Theme.warning)
         } else if password.count < 10 {
-            return (3, "Good", Theme.accentMuted)
+            return (3, "Good", Theme.accent)
         } else {
             return (4, "Strong", Theme.success)
         }
@@ -31,192 +41,237 @@ struct SignUpView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Background ignoring safe area
-            LinearGradient.raahaScreen
-                .ignoresSafeArea()
+            RaahaScreenBackground()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    // Back button only (no RAAHA logo)
-                    HStack {
-                        AuthBackButton {
-                            dismiss()
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 4)
-                    .padding(.bottom, 6)
+            VStack(spacing: 0) {
+                header
 
-                    VStack(alignment: .leading, spacing: 16) {
-                        // Header Titles
-                        headerTitles
-
-                        // Error Message Banner
-                        if let error = errorMessage {
-                            HStack(spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Theme.danger)
-                                Text(error)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.danger)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Theme.danger.opacity(0.14))
-                            )
-                        }
-
-                        // Form Card
-                        VStack(spacing: 16) {
-                            // Full Name
-                            AuthInputField(
-                                title: "Full Name",
-                                placeholder: "e.g. Aditi Raman",
-                                systemImage: "person.fill",
-                                text: $fullName,
-                                textContentType: .name
-                            )
-
-                            // Email Address
-                            AuthInputField(
-                                title: "Email Address",
-                                placeholder: "aditi@example.com",
-                                systemImage: "envelope.fill",
-                                text: $email,
-                                keyboardType: .emailAddress,
-                                textContentType: .emailAddress
-                            )
-
-                            // Mobile Number Field
-                            phoneNumberField
-
-                            // Password
-                            VStack(alignment: .leading, spacing: 6) {
-                                AuthInputField(
-                                    title: "Password",
-                                    placeholder: "At least 8 characters",
-                                    systemImage: "lock.fill",
-                                    text: $password,
-                                    textContentType: .newPassword,
-                                    isSecure: true
-                                )
-
-                                // Real-time password strength meter
-                                if !password.isEmpty {
-                                    passwordStrengthView
-                                        .padding(.top, 2)
-                                }
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        switch stage {
+                        case .personalDetails:
+                            AuthStepIndicator(step: 1)
+                            errorBanner
+                            personalDetailsCard
+                            AuthPrimaryButton(title: "Continue") {
+                                goToAccountSetup()
                             }
 
-                            // Terms Agreement Checkbox
-                            termsAgreementCheckbox
-                                .padding(.top, 4)
+                        case .accountSetup:
+                            AuthStepIndicator(step: 2)
+                            errorBanner
+                            accountSetupCard
+                            AuthPrimaryButton(title: "Create Account", isLoading: isLoading) {
+                                performSignUp()
+                            }
+
+                        case .created:
+                            accountCreatedView
                         }
-                        .padding(20)
-                        .background(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .fill(Theme.surface.opacity(0.84))
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(Theme.border, lineWidth: 1)
-                        )
-                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 20, x: 0, y: 10)
-
-                        // Primary Create Account Button
-                        createAccountButton
-
-                        // Social Divider
-                        socialDivider
-
-                        // Social Buttons Row
-                        socialButtonsRow
-
-                        // Switch to Sign In Prompt
-                        signInPrompt
-                            .padding(.top, 4)
-                            .padding(.bottom, 28)
                     }
                     .padding(.horizontal, 24)
+                    .padding(.top, 24)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: stage)
+    }
+
+    // MARK: - Header
+    @ViewBuilder
+    private var header: some View {
+        if stage == .created {
+            AuthHeaderCard()
+        } else {
+            AuthHeaderCard(
+                title: "Create Account",
+                subtitle: "Join RAAHA to plan, save and track your journeys across Chennai.",
+                alignment: .center,
+                onBack: { goBack() }
+            )
         }
     }
 
-    // MARK: - Header Titles
-    private var headerTitles: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Create Account")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.textPrimary)
+    // MARK: - Error Banner
+    @ViewBuilder
+    private var errorBanner: some View {
+        if let error = errorMessage {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.danger)
+                Text(error)
+                    .font(.system(.footnote).weight(.medium))
+                    .foregroundStyle(Theme.danger)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Theme.danger.opacity(0.14))
+            )
         }
+    }
+
+    // MARK: - Step 1: Personal Details
+    private var personalDetailsCard: some View {
+        VStack(spacing: 16) {
+            AuthInputField(
+                title: "Full Name",
+                placeholder: "e.g. Aditi Raman",
+                systemImage: "person.fill",
+                text: $fullName,
+                textContentType: .name
+            )
+
+            AuthInputField(
+                title: "Email Address",
+                placeholder: "aditi@example.com",
+                systemImage: "envelope.fill",
+                text: $email,
+                keyboardType: .emailAddress,
+                textContentType: .emailAddress
+            )
+
+            phoneNumberField
+        }
+    }
+
+    // MARK: - Step 2: Account Setup
+    private var accountSetupCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                AuthInputField(
+                    title: "Password",
+                    placeholder: "At least 8 characters",
+                    systemImage: "lock.fill",
+                    text: $password,
+                    textContentType: .newPassword,
+                    isSecure: true
+                )
+
+                if !password.isEmpty {
+                    passwordStrengthView
+                }
+            }
+
+            AuthInputField(
+                title: "Confirm Password",
+                placeholder: "Re-enter your password",
+                systemImage: "lock.fill",
+                text: $confirmPassword,
+                textContentType: .newPassword,
+                isSecure: true
+            )
+
+            AuthCheckbox(isOn: $agreeToTerms) {
+                termsText
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private var termsText: some View {
+        let terms = Text("Terms of Service")
+            .foregroundStyle(Theme.accent)
+            .fontWeight(.semibold)
+        let privacy = Text("Privacy Policy")
+            .foregroundStyle(Theme.accent)
+            .fontWeight(.semibold)
+        return Text("I agree to RAAHA's \(terms) and \(privacy) for Chennai travel services.")
+            .font(.raahaCaption)
+            .foregroundStyle(Theme.textSecondary)
+            .multilineTextAlignment(.leading)
+            .lineSpacing(2)
+    }
+
+    // MARK: - Account Created
+    private var accountCreatedView: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Theme.accent)
+                    .frame(width: 84, height: 84)
+                    .shadow(color: Theme.accent.opacity(0.35), radius: 18, x: 0, y: 10)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(Theme.onAccent)
+            }
+            .padding(.bottom, 6)
+            .accessibilityHidden(true)
+
+            Text("Account Created!")
+                .font(.raahaTitle2)
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("You're all set to explore Chennai with RAAHA.")
+                .font(.raahaSubheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+
+            AuthPrimaryButton(title: "Start Planning", trailingSystemImage: "arrow.right") {
+                onSuccess()
+            }
+            .padding(.top, 18)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 56)
     }
 
     // MARK: - Mobile Number Field
     private var phoneNumberField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(spacing: 4) {
                 Text("Mobile Number")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.raahaFootnoteSemibold)
                     .foregroundStyle(Theme.textPrimary)
 
                 Text("(for transit alerts)")
-                    .font(.system(size: 11, weight: .regular))
+                    .font(.raahaCaption2)
                     .foregroundStyle(Theme.textSecondary)
             }
 
             HStack(spacing: 10) {
-                // Country Code Pill
+                // Country code
                 HStack(spacing: 4) {
                     Text("🇮🇳")
-                        .font(.system(size: 14))
+                        .font(.raahaSubheadline)
                     Text("+91")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline).weight(.semibold))
                         .foregroundStyle(Theme.textPrimary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Theme.textSecondary)
                 }
-                .padding(.horizontal, 10)
-                .frame(height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Theme.surfaceElevated.opacity(0.90))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("India, plus 91")
 
-                // Phone Input
-                HStack(spacing: 8) {
-                    Image(systemName: "phone.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.accentMuted)
+                Rectangle()
+                    .fill(Theme.border)
+                    .frame(width: 1, height: 24)
 
-                    TextField("98765 43210", text: $phoneNumber)
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.textPrimary)
-                        .keyboardType(.phonePad)
-                        .textContentType(.telephoneNumber)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Theme.surfaceElevated.opacity(0.90))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
+                TextField("", text: $phoneNumber, prompt: Text("98765 43210").foregroundStyle(Theme.textSecondary.opacity(0.65)))
+                    .font(.raahaSubheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .keyboardType(.phonePad)
+                    .textContentType(.telephoneNumber)
+                    .accessibilityLabel("Mobile Number")
             }
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Theme.surfaceElevated.opacity(0.90))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Theme.border, lineWidth: 1)
+            )
         }
     }
 
@@ -233,167 +288,38 @@ struct SignUpView: View {
             }
 
             Text(strength.title)
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(.caption2).weight(.bold))
                 .foregroundStyle(strength.color)
                 .frame(width: 50, alignment: .trailing)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Password strength: \(strength.title)")
     }
 
-    // MARK: - Terms Agreement Checkbox
-    private var termsAgreementCheckbox: some View {
-        Button {
-            agreeToTerms.toggle()
-        } label: {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: agreeToTerms ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 18))
-                    .foregroundStyle(agreeToTerms ? Theme.accent : Theme.textSecondary)
-                    .offset(y: 1)
-
-                Text("I agree to RAAHA's Terms of Service and Privacy Policy for Chennai travel services.")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.leading)
-                    .lineSpacing(2)
-            }
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
-    // MARK: - Create Account Button
-    private var createAccountButton: some View {
-        Button {
-            performSignUp()
-        } label: {
-            Group {
-                if isLoading {
-                    ProgressView()
-                        .tint(Theme.onAccent)
-                } else {
-                    Text("Create Account")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.onAccent)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(
-                Capsule()
-                    .fill(Theme.accent)
-                    .overlay(
-                        Capsule()
-                            .stroke(Theme.onAccent.opacity(0.12), lineWidth: 1)
-                    )
-                    .shadow(color: Theme.accent.opacity(0.32), radius: 12, x: 0, y: 5)
-            )
-        }
-        .buttonStyle(TactileButtonStyle())
-        .disabled(isLoading)
-    }
-
-    // MARK: - Social Divider
-    private var socialDivider: some View {
-        HStack(spacing: 14) {
-            HairlineDivider()
-
-            Text("or sign up with")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-
-            HairlineDivider()
+    // MARK: - Navigation
+    private func goBack() {
+        errorMessage = nil
+        switch stage {
+        case .accountSetup:
+            stage = .personalDetails
+        case .personalDetails, .created:
+            dismiss()
         }
     }
 
-    // MARK: - Social Buttons Row
-    private var socialButtonsRow: some View {
-        HStack(spacing: 12) {
-            // Google
-            Button {
-                performSignUp()
-            } label: {
-                HStack(spacing: 8) {
-                    GoogleLogoView(size: 18)
-                    Text("Google")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Theme.surface.opacity(0.84))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
-            }
-            .buttonStyle(TactileButtonStyle())
-
-            // Apple
-            Button {
-                performSignUp()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "apple.logo")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("Apple")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Theme.surface.opacity(0.84))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
-            }
-            .buttonStyle(TactileButtonStyle())
-        }
-    }
-
-    // MARK: - Sign In Prompt
-    private var signInPrompt: some View {
-        HStack(spacing: 6) {
-            Text("Already have an account?")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Theme.textSecondary)
-
-            Button {
-                onNavigateToSignIn()
-            } label: {
-                VStack(spacing: 2) {
-                    Text("Sign In")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.accent)
-
-                    // Hand-drawn curved underline
-                    Path { p in
-                        p.move(to: CGPoint(x: 0, y: 1))
-                        p.addQuadCurve(to: CGPoint(x: 48, y: 1), control: CGPoint(x: 24, y: 4))
-                    }
-                    .stroke(
-                        Theme.accent,
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
-                    )
-                    .frame(width: 48, height: 4)
-                }
-            }
-            .buttonStyle(TactileButtonStyle(scale: 0.95))
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
+    private func goToAccountSetup() {
+        errorMessage = nil
+        stage = .accountSetup
     }
 
     // MARK: - Sign Up Logic
     private func performSignUp() {
         errorMessage = nil
+
+        if !confirmPassword.isEmpty && confirmPassword != password {
+            errorMessage = "Passwords don't match."
+            return
+        }
 
         if fullName.isEmpty {
             fullName = "Chennai Traveler"
@@ -409,7 +335,7 @@ struct SignUpView: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(500))
             isLoading = false
-            onSuccess()
+            stage = .created
         }
     }
 }

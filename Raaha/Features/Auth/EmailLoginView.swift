@@ -15,125 +15,109 @@ struct EmailLoginView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Background ignoring safe area
-            LinearGradient.raahaScreen
-                .ignoresSafeArea()
+            RaahaScreenBackground()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    // Back button
-                    HStack {
-                        AuthBackButton {
-                            dismiss()
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 4)
-                    .padding(.bottom, 6)
+            VStack(spacing: 0) {
+                AuthHeaderCard(
+                    title: "Sign in with Email",
+                    subtitle: "Enter your credentials to manage your journeys, metro passes, and saved Chennai routes.",
+                    onBack: { dismiss() }
+                )
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        // Header Titles
-                        headerTitles
-
-                        // Error Message Banner (if any)
-                        if let error = errorMessage {
-                            HStack(spacing: 8) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Theme.danger)
-                                Text(error)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.danger)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            // Error Message Banner (if any)
+                            if let error = errorMessage {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundStyle(Theme.danger)
+                                    Text(error)
+                                        .font(.system(.footnote).weight(.medium))
+                                        .foregroundStyle(Theme.danger)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(Theme.danger.opacity(0.14))
+                                )
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Theme.danger.opacity(0.14))
-                            )
-                        }
 
-                        // Form Card
-                        VStack(spacing: 16) {
-                            AuthInputField(
-                                title: "Email Address",
-                                placeholder: "name@example.com",
-                                systemImage: "envelope.fill",
-                                text: $email,
-                                keyboardType: .emailAddress,
-                                textContentType: .emailAddress
-                            )
+                            // Form Card
+                            VStack(spacing: 16) {
+                                AuthInputField(
+                                    title: "Email Address",
+                                    placeholder: "Email Address",
+                                    systemImage: "envelope.fill",
+                                    text: $email,
+                                    keyboardType: .emailAddress,
+                                    textContentType: .emailAddress,
+                                    showsTitle: false
+                                )
 
-                            AuthInputField(
-                                title: "Password",
-                                placeholder: "Enter your password",
-                                systemImage: "lock.fill",
-                                text: $password,
-                                textContentType: .password,
-                                isSecure: true
-                            )
+                                AuthInputField(
+                                    title: "Password",
+                                    placeholder: "Password",
+                                    systemImage: "lock.fill",
+                                    text: $password,
+                                    textContentType: .password,
+                                    isSecure: true,
+                                    showsTitle: false
+                                )
 
-                            // Remember Me & Forgot Password Row
-                            HStack {
-                                Button {
-                                    rememberMe.toggle()
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: rememberMe ? "checkmark.square.fill" : "square")
-                                            .font(.system(size: 17))
-                                            .foregroundStyle(rememberMe ? Theme.accent : Theme.textSecondary)
+                                // Remember Me & Forgot Password Row
+                                HStack {
+                                    Button {
+                                        rememberMe.toggle()
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: rememberMe ? "checkmark.square.fill" : "square")
+                                                .font(.system(size: 17))
+                                                .foregroundStyle(rememberMe ? Theme.accent : Theme.textSecondary)
 
-                                        Text("Remember me")
-                                            .font(.system(size: 13, weight: .medium))
-                                            .foregroundStyle(Theme.textPrimary)
+                                            Text("Remember me")
+                                                .font(.system(.footnote).weight(.medium))
+                                                .foregroundStyle(Theme.textPrimary)
+                                        }
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+
+                                    Spacer()
+
+                                    Button {
+                                        showForgotPasswordAlert = true
+                                    } label: {
+                                        Text("Forgot Password?")
+                                            .font(.raahaFootnoteSemibold)
+                                            .foregroundStyle(Theme.accentMuted)
                                     }
                                 }
-                                .buttonStyle(PlainButtonStyle())
-
-                                Spacer()
-
-                                Button {
-                                    showForgotPasswordAlert = true
-                                } label: {
-                                    Text("Forgot Password?")
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Theme.accentMuted)
-                                }
+                                .padding(.top, 4)
                             }
-                            .padding(.top, 4)
+
+                            // Primary Sign In Button
+                            signInButton
+
+                            // Or Divider
+                            socialDivider
+
+                            // Social Buttons Row
+                            socialButtonsRow
+
+                            // Switch to Sign Up Prompt
+                            signUpPrompt
+                                .padding(.top, 4)
+                                .padding(.bottom, 24)
                         }
-                        .padding(20)
-                        .background(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .fill(Theme.surface.opacity(0.84))
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(Theme.border, lineWidth: 1.2)
-                        )
-                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 16, x: 0, y: 6)
-
-                        // Primary Sign In Button
-                        signInButton
-
-                        // Or Divider
-                        socialDivider
-
-                        // Social Buttons Row
-                        socialButtonsRow
-
-                        // Switch to Sign Up Prompt
-                        signUpPrompt
-                            .padding(.top, 4)
-                            .padding(.bottom, 24)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 22)
                     }
-                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .alert("Reset Password", isPresented: $showForgotPasswordAlert) {
             Button("OK", role: .cancel) {}
@@ -142,49 +126,11 @@ struct EmailLoginView: View {
         }
     }
 
-    // MARK: - Header Titles
-    private var headerTitles: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Sign in with Email")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.textPrimary)
-
-            Text("Enter your credentials to manage your journeys, metro passes, and saved Chennai routes.")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Theme.textSecondary)
-                .lineSpacing(2)
-        }
-    }
-
     // MARK: - Sign In Action Button
     private var signInButton: some View {
-        Button {
+        AuthPrimaryButton(title: "Sign In", isLoading: isLoading) {
             performSignIn()
-        } label: {
-            Group {
-                if isLoading {
-                    ProgressView()
-                        .tint(Theme.onAccent)
-                } else {
-                    Text("Sign In")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.onAccent)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(
-                Capsule()
-                    .fill(Theme.accent)
-                    .overlay(
-                        Capsule()
-                            .stroke(Theme.onAccent.opacity(0.12), lineWidth: 1)
-                    )
-                    .shadow(color: Theme.accent.opacity(0.32), radius: 12, x: 0, y: 6)
-            )
         }
-        .buttonStyle(TactileButtonStyle())
-        .disabled(isLoading)
     }
 
     // MARK: - Social Divider
@@ -193,7 +139,7 @@ struct EmailLoginView: View {
             HairlineDivider()
 
             Text("or continue with")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.raahaFootnoteSemibold)
                 .foregroundStyle(Theme.textSecondary)
 
             HairlineDivider()
@@ -210,20 +156,17 @@ struct EmailLoginView: View {
                 HStack(spacing: 8) {
                     GoogleLogoView(size: 18)
                     Text("Google")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline).weight(.semibold))
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(height: 52)
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Theme.surface.opacity(0.84))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Capsule()
+                        .fill(Theme.surface)
+                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 10, x: 0, y: 4)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
+                .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(TactileButtonStyle())
 
@@ -236,20 +179,17 @@ struct EmailLoginView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Apple")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(.subheadline).weight(.semibold))
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(height: 52)
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Theme.surface.opacity(0.84))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Capsule()
+                        .fill(Theme.surface)
+                        .shadow(color: Theme.shadowTint.opacity(0.10), radius: 10, x: 0, y: 4)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Theme.border, lineWidth: 1)
-                )
+                .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(TactileButtonStyle())
         }
@@ -259,7 +199,7 @@ struct EmailLoginView: View {
     private var signUpPrompt: some View {
         HStack(spacing: 6) {
             Text("Don't have an account?")
-                .font(.system(size: 14, weight: .regular))
+                .font(.raahaSubheadline)
                 .foregroundStyle(Theme.textSecondary)
 
             Button {
@@ -267,7 +207,7 @@ struct EmailLoginView: View {
             } label: {
                 VStack(spacing: 2) {
                     Text("Sign Up")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(.subheadline).weight(.bold))
                         .foregroundStyle(Theme.accent)
 
                     Path { p in
