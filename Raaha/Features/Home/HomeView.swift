@@ -80,25 +80,11 @@ struct HomeView: View {
         }
     }
 
-    private var greetingSymbol: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
-        case 5..<17: return "sun.max"
-        default: return "moon.stars"
-        }
-    }
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("\(greeting), Akshaya")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-
-                Image(systemName: greetingSymbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.accentMuted)
-            }
+            Text("\(greeting), Akshaya")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
 
             Text("Where to in\nChennai?")
                 .font(.system(size: 48, weight: .bold))
@@ -269,9 +255,6 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.raahaCaption2)
-                    .foregroundStyle(Theme.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

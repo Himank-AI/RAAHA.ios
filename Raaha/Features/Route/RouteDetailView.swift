@@ -60,16 +60,11 @@ struct RouteDetailView: View {
         VStack(alignment: .leading, spacing: 0) {
             RouteDetailBadge(kind: kind)
 
-            Text("\(option.minutes) min")
+            Text("Est. \(option.minutes) min")
                 .font(.system(size: 40, weight: .bold, design: .default))
                 .tracking(-0.8)
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.top, 10)
-
-            Text("\(option.modeCount) modes · \(option.fareText)")
-                .font(.system(size: 18, weight: .medium, design: .default))
-                .foregroundStyle(Theme.textSecondary)
-                .padding(.top, 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -324,7 +319,7 @@ private struct StepByStepDirectionsCard: View {
             HStack(spacing: 8) {
                 Image(systemName: "map")
                     .font(.system(size: 14.5, weight: .medium))
-                    .foregroundStyle(colorScheme == .dark ? Theme.textSecondary : Theme.textPrimary)
+                    .foregroundStyle(Theme.textPrimary)
 
                 Text("Step-by-Step Directions")
                     .font(.system(size: 15.5, weight: .semibold))
