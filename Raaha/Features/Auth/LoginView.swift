@@ -10,7 +10,6 @@ enum AuthFlowScreen: Hashable {
 struct LoginView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var navigationPath: [AuthFlowScreen] = []
 
     var body: some View {
@@ -47,276 +46,62 @@ struct LoginView: View {
     }
 
     private var landingView: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                Color.clear
-                Image("login_bottom_scene")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: geo.size.width)
-                    .saturation(0.58)
-                    .contrast(1)
-                    .brightness(0.08)
-                    .colorMultiply(Theme.surfaceElevated)
-                    .mask(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.42),
-                                .init(color: .black.opacity(0.55), location: 0.58),
-                                .init(color: .black, location: 0.72)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .scaleEffect(1.2, anchor: .bottom)
-                    .accessibilityHidden(true)
-
-                VStack(spacing: 0) {
-                    Image("login_logo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: geo.size.width * 0.42)
-                        .padding(.top, geo.safeAreaInsets.top + 36)
-                        .accessibilityLabel("RAAHA")
-                        .offset(y: 40)
-                    Spacer(minLength: 0)
-                    ZStack(alignment: .top) {
-                        skyClouds(width: geo.size.width)
-                            .opacity(0.35)
-                            .offset(y: -62)
-                        transitPanorama
-                    }
-                    .padding(.bottom, 6)
-                    welcomeCard
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, max(geo.safeAreaInsets.bottom, 10) + 64)
-                        .offset(y: -42)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                flyingBirds(width: geo.size.width, safeTop: geo.safeAreaInsets.top)
-            }
-            .overlay(alignment: .topLeading) {
-                flyingBirds(
-                    width: geo.size.width,
-                    safeTop: geo.safeAreaInsets.top,
-                    sizeRatio: 0.08,
-                    topPadding: 76,
-                    leadingPadding: 14,
-                    baseOffset: CGSize(width: 6, height: 8),
-                    glidePeriod: 9.4,
-                    liftPeriod: 5.8,
-                    phase: 2.2,
-                    mirrored: true
-                )
-            }
-            .overlay {
-                skyVignette(size: geo.size)
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .raahaScreenBackground()
-        .ignoresSafeArea()
-    }
-
-    /// Soft Indigo & Sunset edge falloff. Center stays clear; corners pick up a subtle tint.
-    private func skyVignette(size: CGSize) -> some View {
-        RadialGradient(
-            stops: [
-                .init(color: .clear, location: 0.45),
-                .init(color: Theme.surfaceElevated.opacity(0.18), location: 0.72),
-                .init(color: Theme.accentMuted.opacity(0.12), location: 1.0)
-            ],
-            center: UnitPoint(x: 0.5, y: 0.38),
-            startRadius: 0,
-            endRadius: hypot(size.width, size.height) * 0.56
-        )
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// Left cloud, plus the same artwork mirrored across the vertical axis for the right side.
-    /// Each cloud drifts on its own slow cycle so the pair does not move as one shape.
-    private func skyClouds(width: CGFloat) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let left = reduceMotion ? 0 : sin(t * .pi * 2 / 10)
-            let right = reduceMotion ? 0 : sin(t * .pi * 2 / 13 + 1.7)
-
-            HStack(alignment: .bottom, spacing: 0) {
-                cloudImage
-                    .frame(width: width * 0.34)
-                    .offset(x: -8 + left * 14, y: cos(t * .pi * 2 / 10) * (reduceMotion ? 0 : 5))
-                Spacer(minLength: 0)
-                cloudImage
-                    .frame(width: width * 0.24)
-                    .scaleEffect(x: -1.5)
-                    .offset(x: 16 + right * 12, y: 18 + cos(t * .pi * 2 / 13 + 1.7) * (reduceMotion ? 0 : 4))
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// Slow glide and a slight bank, so the flock feels like it is riding the air.
-    private func flyingBirds(
-        width: CGFloat,
-        safeTop: CGFloat,
-        sizeRatio: CGFloat = 0.12,
-        topPadding: CGFloat = 88,
-        leadingPadding: CGFloat = 0,
-        trailingPadding: CGFloat = 6,
-        baseOffset: CGSize = CGSize(width: -40, height: 40),
-        glidePeriod: Double = 7.2,
-        liftPeriod: Double = 4.4,
-        phase: Double = 0.9,
-        mirrored: Bool = false
-    ) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let glide = reduceMotion ? 0 : sin(t * .pi * 2 / glidePeriod + phase)
-            let lift = reduceMotion ? 0 : sin(t * .pi * 2 / liftPeriod + phase)
-
-            Image("login_birds")
-                .resizable()
-                .scaledToFit()
-                .frame(width: width * sizeRatio)
-                .padding(.top, safeTop + topPadding)
-                .padding(.leading, leadingPadding)
-                .padding(.trailing, trailingPadding)
-                .scaleEffect(x: mirrored ? -1 : 1, y: 1)
-                .rotationEffect(.degrees(glide * 3.2 + lift * 1.4))
-                .offset(x: baseOffset.width + glide * 16, y: baseOffset.height + lift * 7)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var cloudImage: some View {
-        Image("login_cloud")
-            .resizable()
-            .scaledToFit()
-    }
-
-    /// City transit band. Sits just above the welcome card, fading into the sky at the top the way the reference does.
-    private var transitPanorama: some View {
-        Image("login_transit_panorama")
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity)
-            .saturation(0.82)
-            .contrast(0.9)
-            .brightness(0.05)
-            .colorMultiply(Theme.surfaceElevated)
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.0),
-                        .init(color: .black.opacity(0.4), location: 0.12),
-                        .init(color: .black, location: 0.28),
-                        .init(color: .black, location: 0.58),
-                        .init(color: .black.opacity(0.65), location: 0.74),
-                        .init(color: .black.opacity(0.12), location: 0.88),
-                        .init(color: .clear, location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+        VStack(spacing: 0) {
+            AuthHeaderCard(
+                title: "Welcome to RAAHA!",
+                subtitle: "Plan, save and track your journeys across Chennai."
             )
-            .scaleEffect(1.15, anchor: .bottom)
-            .offset(y: 20)
-            .accessibilityHidden(true)
+
+            ScrollView(showsIndicators: false) {
+                welcomeCard
+                    .padding(.horizontal, 24)
+                    .padding(.top, 28)
+                    .padding(.bottom, 32)
+            }
+        }
+        .background(RaahaScreenBackground())
     }
 
     private var welcomeCard: some View {
-        VStack(spacing: 14) {
-            Text("Welcome to RAAHA!")
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Choose how you'd like to continue")
+                .font(.raahaHeadline)
                 .foregroundStyle(Theme.textPrimary)
-
-            Text("Sign in to plan your next journey in Chennai")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 2)
 
-            signInRow("Continue with Email", action: { navigationPath.append(.emailLogin) }) {
-                Image(systemName: "envelope.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Theme.accent))
+            AuthOptionRow(title: "Continue with Email", action: { navigationPath.append(.emailLogin) }) {
+                Image(systemName: "envelope")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
             }
 
-            signInRow("Continue with Google", action: handleLoginSuccess) {
+            AuthOptionRow(title: "Continue with Google", action: handleLoginSuccess) {
                 GoogleLogoView(size: 22)
-                    .frame(width: 34, height: 34)
             }
 
-            signInRow("Continue with Apple", action: handleLoginSuccess) {
+            AuthOptionRow(title: "Continue with Apple", action: handleLoginSuccess) {
                 Image(systemName: "apple.logo")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(Theme.textPrimary)
-                    .frame(width: 34, height: 34)
             }
 
-            VStack(spacing: 4) {
-                Text("Don't have an account?")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
+            VStack(spacing: 6) {
+                HStack(spacing: 12) {
+                    HairlineDivider()
+                    Text("Don't have an account?")
+                        .font(.raahaSubheadlineMedium)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize()
+                    HairlineDivider()
+                }
                 Button("Sign Up") { navigationPath.append(.signUp) }
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(.subheadline).weight(.bold))
                     .foregroundStyle(Theme.accent)
             }
             .frame(maxWidth: .infinity)
-            .multilineTextAlignment(.center)
-            .padding(.top, 2)
+            .padding(.top, 18)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 22)
-        .padding(.bottom, 16)
-        .background { welcomeGlass }
-        .shadow(color: Theme.shadowTint.opacity(0.14), radius: 24, x: 0, y: 14)
-    }
-
-    private var welcomeGlass: some View {
-        let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
-        return ZStack {
-            shape.fill(.regularMaterial)
-            shape.fill(Theme.surface.opacity(0.72))
-        }
-        .overlay {
-            shape.strokeBorder(Theme.border, lineWidth: 1.2)
-        }
-    }
-
-    private func signInRow<Icon: View>(_ title: String, action: @escaping () -> Void, @ViewBuilder icon: () -> Icon) -> some View {
-        Button(action: action) {
-            ZStack {
-                Text(title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-
-                HStack(spacing: 12) {
-                    icon()
-                    Rectangle()
-                        .fill(Theme.border)
-                        .frame(width: 1, height: 22)
-                    Spacer(minLength: 0)
-                }
-            }
-            .padding(.leading, 8)
-            .padding(.trailing, 8)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(
-                Capsule()
-                    .fill(Theme.surfaceElevated.opacity(0.92))
-                    .background(.ultraThinMaterial, in: Capsule())
-            )
-            .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
-            .shadow(color: Theme.shadowTint.opacity(0.06), radius: 6, x: 0, y: 3)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Actions
