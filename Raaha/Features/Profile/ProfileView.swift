@@ -7,7 +7,6 @@ struct ProfileView: View {
     @Environment(AdImpressionTracker.self) private var ads
     @Environment(AppearanceController.self) private var appearance
     @State private var selectedCommuteModes: Set<String> = ["Bus"]
-    @State private var selectedInterests: Set<String> = ["Beaches", "Heritage", "Food"]
     @State private var showLogoutDialog: Bool = false
 
     // Edit Profile state
@@ -36,16 +35,16 @@ struct ProfileView: View {
         case name, email, phone
         var title: String {
             switch self {
-            case .name:  return "Full Name"
-            case .email: return "Email Address"
-            case .phone: return "Phone Number"
+            case .name:  return "Full name"
+            case .email: return "Email address"
+            case .phone: return "Phone number"
             }
         }
         var symbol: String {
             switch self {
-            case .name:  return "person.fill"
-            case .email: return "envelope.fill"
-            case .phone: return "phone.fill"
+            case .name:  return "person"
+            case .email: return "envelope"
+            case .phone: return "phone"
             }
         }
         var keyboardType: UIKeyboardType {
@@ -62,17 +61,8 @@ struct ProfileView: View {
         ("Auto", "car.fill", "icon_auto"),
         ("Cab", "car.fill", nil),
         ("Bus", "bus.fill", nil),
-        ("Local Train", "train.side.front.car", "icon_train"),
+        ("Train", "train.side.front.car", "icon_train"),
         ("Metro", "train.side.front.car", "icon_metro")
-    ]
-
-    private let interests: [(name: String, symbol: String)] = [
-        ("Beaches", "beach.umbrella"),
-        ("Mountains", "mountain.2"),
-        ("Heritage", "building.columns"),
-        ("Food", "fork.knife"),
-        ("Adventure", "tent.fill"),
-        ("Nature", "leaf")
     ]
 
     var body: some View {
@@ -82,25 +72,16 @@ struct ProfileView: View {
 
             ScrollView {
                 VStack(spacing: 16) {
-                    // 0. Edit Profile Details
+                    // 1. Personal details
                     editProfileSection
 
-                    // 1. Appearance
-                    appearanceSection
-
-                    // 2. Commute Preferences Group
+                    // 2. Commute preferences
                     commutePreferencesSection
 
-                    // 3. Saved Chennai Places Group
+                    // 3. Frequent locations
                     savedPlacesSection
 
-                    // 4. Discovery Interests Group
-                    travelInterestsSection
-
-                    // 5. Sponsored discovery preference
-                    sponsoredDiscoverySection
-
-                    // 6. Transit & Support Group
+                    // 4. Transit and support
                     transitSupportSection
 
                     // Version Footer
@@ -155,75 +136,91 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - Header (Unified IndigoHeader)
+    // MARK: - Header (navy profile header)
     private var header: some View {
-        IndigoHeader(title: "Profile") {
-            HStack(spacing: 16) {
-                // Profile Avatar with verified badge
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Profile")
+                .font(.raahaTitle)
+                .foregroundStyle(ProfilePalette.headerText)
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: 18) {
+                // Avatar with verified badge
                 ZStack(alignment: .bottomTrailing) {
-                    Image(systemName: "person.crop.circle.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 64, height: 64)
-                        .foregroundStyle(Theme.accentMuted)
-                        .background(Circle().fill(Theme.surface))
-                        .overlay(Circle().stroke(Theme.border, lineWidth: 2))
+                    Circle()
+                        .fill(Color.white.opacity(0.12))
+                        .frame(width: 72, height: 72)
+                        .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 2))
+                        .overlay(
+                            Image(systemName: "person")
+                                .font(.system(size: 28, weight: .medium))
+                                .foregroundStyle(ProfilePalette.headerText)
+                        )
 
                     Circle()
                         .fill(Theme.accent)
-                        .frame(width: 22, height: 22)
+                        .frame(width: 24, height: 24)
                         .overlay(
                             Image(systemName: "checkmark")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Theme.onAccent)
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(.white)
                         )
-                        .overlay(Circle().stroke(Theme.surface, lineWidth: 1.5))
-                        .offset(x: 2, y: 2)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .offset(x: 3, y: 3)
                 }
+                .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(userName)
-                        .font(.raahaTitle2)
-                        .foregroundStyle(Theme.textPrimary)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundStyle(ProfilePalette.headerText)
+                        .lineLimit(1)
 
                     Text(userEmail)
-                        .font(.raahaCaption)
-                        .foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(ProfilePalette.headerText.opacity(0.78))
+                        .lineLimit(1)
 
-                    // Trips Taken Pill Badge
+                    // Trips taken pill
                     HStack(spacing: 6) {
-                        Image(systemName: "bus.fill")
+                        Image(systemName: "bus")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.accentMuted)
+                            .foregroundStyle(ProfilePalette.pillAccent)
 
                         Text("25")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Theme.textPrimary)
+                            .foregroundStyle(ProfilePalette.pillAccent)
 
-                        Text("Trips Taken")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.textSecondary)
+                        Text("Trips taken")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(ProfilePalette.navy)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4.5)
-                    .background(
-                        Capsule()
-                            .fill(Theme.surface)
-                            .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
-                            .shadow(color: Theme.shadowTint.opacity(0.08), radius: 4, x: 0, y: 2)
-                    )
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.white))
                     .padding(.top, 2)
+                    .accessibilityElement(children: .combine)
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
             }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous)
+                .fill(ProfilePalette.headerFill)
+                .shadow(color: Theme.shadowTint.opacity(0.18), radius: 14, x: 0, y: 6)
+                .ignoresSafeArea(edges: .top)
         }
     }
 
     // MARK: - Edit Profile Section
     private var editProfileSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Personal Details")
+            sectionTitle(title: "Personal details")
 
             VStack(spacing: 0) {
                 editRow(field: .name, value: userName)
@@ -315,15 +312,10 @@ struct ProfileView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: field.symbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.accentMuted)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Circle()
-                            .fill(Theme.surfaceElevated)
-                            .background(.ultraThinMaterial, in: Circle())
-                    )
-                    .overlay(Circle().stroke(Theme.border, lineWidth: 1))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.accentSoft))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(field.title)
@@ -331,7 +323,7 @@ struct ProfileView: View {
                         .foregroundStyle(Theme.textSecondary)
 
                     Text(value)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                 }
@@ -339,10 +331,11 @@ struct ProfileView: View {
                 Spacer()
 
                 Image(systemName: "pencil")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.accentMuted)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -350,7 +343,7 @@ struct ProfileView: View {
     // MARK: - Commute Preferences Section
     private var commutePreferencesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Commute Preferences")
+            sectionTitle(title: "Commute preferences")
 
             VStack(alignment: .leading, spacing: 12) {
                 Text("Select your preferred Chennai transit options:")
@@ -431,7 +424,7 @@ struct ProfileView: View {
     // MARK: - Saved Places Section
     private var savedPlacesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Frequent Locations")
+            sectionTitle(title: "Frequent locations")
 
             VStack(spacing: 0) {
                 placeRow(
@@ -494,76 +487,6 @@ struct ProfileView: View {
         .padding(.vertical, 10)
     }
 
-    // MARK: - Discovery Interests Section
-    private var travelInterestsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Discovery Interests")
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Customize your Chennai Explore recommendations:")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-                    spacing: 8
-                ) {
-                    ForEach(interests, id: \.name) { item in
-                        interestChip(item.name, symbol: item.symbol)
-                    }
-                }
-            }
-            .padding(14)
-            .profileCard(radius: 24)
-        }
-    }
-
-    private func interestChip(_ name: String, symbol: String) -> some View {
-        let isSelected = selectedInterests.contains(name)
-        return Button {
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
-                if isSelected {
-                    selectedInterests.remove(name)
-                } else {
-                    selectedInterests.insert(name)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.accentMuted)
-
-                Text(name)
-                    .font(.system(size: 12, weight: isSelected ? .bold : .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isSelected ? Theme.onAccent : Theme.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(
-                Capsule()
-                    .fill(
-                        isSelected
-                        ? AnyShapeStyle(Theme.accent)
-                        : AnyShapeStyle(Theme.surface.opacity(0.85))
-                    )
-                    .background(.ultraThinMaterial, in: Capsule())
-            )
-            .overlay(
-                Capsule()
-                    .stroke(isSelected ? Theme.onAccent.opacity(0.15) : Theme.border, lineWidth: 1)
-            )
-            .shadow(
-                color: isSelected ? Theme.accent.opacity(0.28) : Theme.shadowTint.opacity(0.04),
-                radius: isSelected ? 8 : 4,
-                x: 0,
-                y: 2
-            )
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: isSelected)
-    }
-
     // MARK: - Sponsored discovery
     private var sponsoredDiscoverySection: some View {
         @Bindable var tracker = ads
@@ -592,12 +515,12 @@ struct ProfileView: View {
     // MARK: - Transit & Support Section
     private var transitSupportSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle(title: "Transit & Support")
+            sectionTitle(title: "Transit and support")
 
             VStack(spacing: 0) {
                 actionRow(
-                    symbol: "questionmark.circle.fill",
-                    title: "Chennai Transit FAQs and Help",
+                    symbol: "questionmark.circle",
+                    title: "Chennai transit FAQs and help",
                     trailing: "Guide"
                 )
 
@@ -607,15 +530,11 @@ struct ProfileView: View {
                     showLogoutDialog = true
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right.fill")
-                            .font(.raahaSubheadlineMedium)
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.danger)
-                            .frame(width: 32, height: 32)
-                            .background(
-                                Circle()
-                                    .fill(Theme.danger.opacity(0.15))
-                                    .background(.ultraThinMaterial, in: Circle())
-                            )
+                            .frame(width: 36, height: 36)
+                            .background(Circle().fill(Theme.danger.opacity(0.14)))
 
                         Text("Logout")
                             .font(.system(size: 15, weight: .semibold))
@@ -627,7 +546,8 @@ struct ProfileView: View {
                             .font(.raahaCaption)
                             .foregroundStyle(Theme.textSecondary.opacity(0.6))
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -639,19 +559,15 @@ struct ProfileView: View {
     private func actionRow(symbol: String, title: String, trailing: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.raahaSubheadlineMedium)
-                .foregroundStyle(Theme.accentMuted)
-                .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(Theme.surfaceElevated)
-                        .background(.ultraThinMaterial, in: Circle())
-                )
-                .overlay(Circle().stroke(Theme.border, lineWidth: 1))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Theme.accentSoft))
 
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer()
 
@@ -663,13 +579,13 @@ struct ProfileView: View {
                 .font(.raahaCaption)
                 .foregroundStyle(Theme.textSecondary.opacity(0.6))
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 
     // MARK: - Section Title Helper
     private func sectionTitle(title: String) -> some View {
         Text(title)
-            .font(.system(size: 17, weight: .bold, design: .rounded))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(Theme.textPrimary)
             .padding(.leading, 4)
     }
@@ -677,10 +593,10 @@ struct ProfileView: View {
     // MARK: - Footer Note
     private var footerNote: some View {
         VStack(spacing: 4) {
-            Text("RAAHA Chennai • Multimodal Urban Transit")
+            Text("RAAHA Chennai · Multimodal Urban Transit")
                 .font(.raahaCaption)
                 .foregroundStyle(Theme.textSecondary)
-            Text("Version 1.0.0 (Build 50) • Native SwiftUI")
+            Text("Version 1.0.0 (Build 50) · Native SwiftUI")
                 .font(.raahaCaption2)
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -1073,6 +989,25 @@ private struct FrequentLocationEditor: View {
         )
         dismiss()
     }
+}
+
+// MARK: - Profile header palette
+private enum ProfilePalette {
+    /// Deep indigo navy (#1E1B4B) used by the profile header in light mode.
+    static let navy = Color(red: 0x1E / 255, green: 0x1B / 255, blue: 0x4B / 255)
+
+    /// Navy in light mode; a slightly lifted indigo in dark mode so the header
+    /// still separates from the dark screen background.
+    static let headerFill = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x2C / 255, green: 0x27 / 255, blue: 0x61 / 255, alpha: 1)
+            : UIColor(red: 0x1E / 255, green: 0x1B / 255, blue: 0x4B / 255, alpha: 1)
+    })
+
+    static let headerText = Color.white
+
+    /// Accent used inside the white trips pill (always on a white surface).
+    static let pillAccent = Color(red: 0x43 / 255, green: 0x38 / 255, blue: 0xCA / 255)
 }
 
 // MARK: - Profile Card Surface Extension
