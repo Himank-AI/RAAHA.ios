@@ -85,6 +85,28 @@ final class AppRouter {
         }
     }
 
+    /// Opens what a Dynamic Island / Lock Screen tap asked for.
+    /// `raaha://journey` just brings the app forward; `raaha://missed-train` opens the missed-train options.
+    func handleLiveActivityLink(_ url: URL) {
+        guard url.scheme == "raaha" else { return }
+        guard url.host == "missed-train" else { return }
+
+        let path: [Route]
+        switch tab {
+        case .home: path = homePath
+        case .trips: path = tripsPath
+        case .explore: path = explorePath
+        case .profile: path = profilePath
+        }
+        let isOnLiveJourney = path.contains { route in
+            if case .live = route { return true }
+            return false
+        }
+        if isOnLiveJourney, path.last != .missedTrain {
+            push(.missedTrain)
+        }
+    }
+
     func popToRoot() {
         switch tab {
         case .home: homePath = []

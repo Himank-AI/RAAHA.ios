@@ -25,9 +25,15 @@ struct LiveJourneyView: View {
             let startIndex = JourneyLegAdapter.initialLegIndex(for: step, in: option, legs: legs)
             NavigationSheetView(
                 viewModel: NavigationSheetViewModel(legs: legs, currentIndex: startIndex),
-                onBack: { dismiss() },
+                onBack: {
+                    JourneyLiveActivityController.shared.cancel()
+                    dismiss()
+                },
                 onOpenMissedTrain: { router.push(.missedTrain) },
-                onCompleteJourney: { router.push(.arrived) }
+                onCompleteJourney: {
+                    JourneyLiveActivityController.shared.finishArrived()
+                    router.push(.arrived)
+                }
             )
         } else {
             legacyBody

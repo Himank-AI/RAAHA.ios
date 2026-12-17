@@ -47,6 +47,7 @@ struct RootView: View {
                     .zIndex(1)
             }
         }
+        .onOpenURL { url in router.handleLiveActivityLink(url) }
         .environment(router)
         .environment(launch)
         .environment(ads)
