@@ -14,9 +14,11 @@ struct TripSavedView: View {
                 .font(.raahaLargeTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Text(router.plan.destination)
+            Text(router.plan.routeText)
                 .font(.raahaTitle3)
                 .foregroundStyle(Theme.accent)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
                 .padding(.top, 8)
 
             Text(router.plan.combinedText)

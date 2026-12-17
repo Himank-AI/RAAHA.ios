@@ -66,6 +66,9 @@ final class AppRouter {
     /// Shared state for the Plan Ahead → Trip Preview → Trip Saved flow.
     var plan = TripPlan()
 
+    /// When true, Explore should land on the Plan Ahead segment after popping to root.
+    var shouldOpenPlanAhead: Bool = false
+
     /// Opens an existing Explore category, and optionally a place detail.
     var exploreRequest: ExploreRequest?
     /// The category the user last chose in Explore. Nil means no category preference.
@@ -82,6 +85,19 @@ final class AppRouter {
         case .trips: tripsPath.append(route)
         case .explore: explorePath.append(route)
         case .profile: profilePath.append(route)
+        }
+    }
+
+    func pop() {
+        switch tab {
+        case .home:
+            if !homePath.isEmpty { homePath.removeLast() }
+        case .trips:
+            if !tripsPath.isEmpty { tripsPath.removeLast() }
+        case .explore:
+            if !explorePath.isEmpty { explorePath.removeLast() }
+        case .profile:
+            if !profilePath.isEmpty { profilePath.removeLast() }
         }
     }
 

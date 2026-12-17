@@ -18,30 +18,44 @@ struct ExploreView: View {
         VStack(spacing: 0) {
             header
 
-            ScrollView(.vertical, showsIndicators: false) {
-                Group {
-                    switch segment {
-                    case .places:
-                        PlacesContent(
-                            vm: vm,
-                            selectedPlace: $selectedPlace,
-                            selectedEvent: $selectedEvent,
-                            showAllNearby: $showAllNearby
-                        )
-                    case .planAhead:
-                        PlanAheadCard()
-                    }
+            Group {
+                switch segment {
+                case .places:
+                    PlacesContent(
+                        vm: vm,
+                        selectedPlace: $selectedPlace,
+                        showAllNearby: $showAllNearby
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .scrollDismissesKeyboard(.interactively)
+
+                case .planAhead:
+                    PlanAheadCard()
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 18)
-                .padding(.bottom, 24)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { vm.refresh() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .raahaScreenBackground()
         .navyHeaderChrome()
-        .onAppear { vm.onAppear() }
+        .onAppear {
+            vm.onAppear()
+            if router.shouldOpenPlanAhead {
+                segment = .planAhead
+                router.shouldOpenPlanAhead = false
+            }
+        }
+        .onChange(of: router.shouldOpenPlanAhead) { _, shouldOpen in
+            guard shouldOpen else { return }
+            segment = .planAhead
+            router.shouldOpenPlanAhead = false
+        }
         .onChange(of: vm.query) { _, newValue in vm.onQueryChange(newValue) }
         .onChange(of: vm.activeFilter) { _, filter in
             router.lastExploreFilter = filter == .all ? nil : filter
@@ -198,30 +212,30 @@ struct ExploreView: View {
 private struct PlacesContent: View {
     let vm: ExploreViewModel
     @Binding var selectedPlace: ExplorePlace?
-    @Binding var selectedEvent: EventModel?
     @Binding var showAllNearby: Bool
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             // ── Category filters ──
             categoryFilterChips
 
             // ── Search results (active search) ──
             if vm.isSearchActive {
-                searchResults
+                ScrollView(.vertical, showsIndicators: false) {
+                    searchResults
+                }
             } else {
                 // ── Nearby spots ──
                 SectionHeader(title: vm.activeFilter.nearbySectionTitle, action: "See all") {
                     showAllNearby = true
                 }
-                .padding(.top, 2)
 
                 nearbySection
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-
-            EventDiscoverySection(selectedEvent: $selectedEvent)
-                .padding(.top, 8)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     // MARK: Category filter chips
@@ -251,20 +265,39 @@ private struct PlacesContent: View {
     private var nearbySection: some View {
         switch vm.nearbyState {
         case .loading:
-            PlacesSkeletonView(count: 3)
+            NearbyPlaceCardSkeletonCarousel()
 
         case .loaded(let places):
-            VStack(spacing: 8) {
-                ForEach(places.prefix(5)) { place in
-                    RealNearbySpotRow(place: place) {
-                        if place.isValidChennaiLocation {
-                            selectedPlace = place
-                        } else {
-                            vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
+            GeometryReader { geo in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(places.prefix(5)) { place in
+                            NearbyPlaceFeatureCard(place: place) {
+                                if place.isValidChennaiLocation {
+                                    router.planJourney(from: "Current Location", to: place.name)
+                                } else {
+                                    vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
+                                }
+                            } onOpenDetails: {
+                                if place.isValidChennaiLocation {
+                                    selectedPlace = place
+                                } else {
+                                    vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
+                                }
+                            }
+                            .frame(width: geo.size.width * 0.94, height: geo.size.height)
+                            .id(place.id)
                         }
                     }
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
+                .scrollClipDisabled()
+                // Recreate the carousel when the category changes so horizontal
+                // offset always starts on the first card.
+                .id(vm.activeFilter)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .empty:
             CategoryEmptyState(categoryTitle: vm.activeFilter.title)
@@ -365,7 +398,140 @@ private struct PlacesContent: View {
     }
 }
 
-// MARK: - Real Nearby Spot Row (MapKit-backed)
+// MARK: - Nearby feature card (horizontal, event-card style)
+
+private struct NearbyPlaceFeatureCard: View {
+    let place: ExplorePlace
+    let onGetBreakdown: () -> Void
+    let onOpenDetails: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onOpenDetails) {
+                GeometryReader { geo in
+                    ZStack(alignment: .bottomLeading) {
+                        PlaceImageView(
+                            place: place,
+                            style: .custom(width: nil, height: geo.size.height, cornerRadius: 0)
+                        )
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+
+                        LinearGradient(
+                            colors: [Color.clear, Theme.shadowTint.opacity(0.42)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                        .allowsHitTesting(false)
+
+                        Text(place.category.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Theme.surfaceElevated.opacity(0.92)))
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+                            .padding(12)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .layoutPriority(1)
+            .accessibilityLabel("\(place.name) details")
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(place.name)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if let rating = place.ratingText {
+                        placeFact(
+                            symbol: "star.fill",
+                            title: "Rating",
+                            value: place.reviewCount.map { "\(rating) · \($0) reviews" } ?? rating
+                        )
+                    }
+
+                    if let dist = place.distanceText {
+                        placeFact(symbol: "figure.walk", title: "Distance", value: dist)
+                    }
+
+                    placeFact(
+                        symbol: "icon_pin",
+                        title: "Address",
+                        value: place.displayAddress.isEmpty ? place.locality : place.displayAddress,
+                        usesAsset: true
+                    )
+                }
+
+                Button(action: onGetBreakdown) {
+                    HStack(spacing: 6) {
+                        Text("Get Breakdown")
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Theme.surfaceElevated))
+                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                }
+                .buttonStyle(TactileButtonStyle())
+                .accessibilityLabel("Get Breakdown to \(place.name)")
+                .accessibilityHint("Plans a journey to this place and shows Fastest, Cheapest, and Comfort options")
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Theme.border, lineWidth: 1)
+        )
+        .shadow(color: Theme.shadowTint.opacity(0.08), radius: 12, y: 6)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func placeFact(symbol: String, title: String, value: String, usesAsset: Bool = false) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Group {
+                if usesAsset {
+                    IconPin(size: 15)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                }
+            }
+            .foregroundStyle(Theme.accentMuted)
+            .frame(width: 20)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                Text(value)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: - Real Nearby Spot Row (list / sheet)
 
 private struct RealNearbySpotRow: View {
     let place: ExplorePlace
@@ -582,6 +748,15 @@ private struct PlacesSkeletonView: View {
                 .shimmer()
             }
         }
+    }
+}
+
+private struct NearbyPlaceCardSkeletonCarousel: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .fill(Theme.surfaceElevated)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .shimmer()
     }
 }
 
@@ -890,13 +1065,15 @@ private struct CompactPillStyle: ButtonStyle {
 
 private struct PlanAheadCard: View {
     @Environment(AppRouter.self) private var router
+    @State private var showSourceSheet = false
+    @State private var showDestinationSheet = false
     @State private var showDateSheet = false
     @State private var showTimeSheet = false
 
     var body: some View {
         @Bindable var router = router
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Plan Ahead")
                     .font(.raahaTitle2)
                     .foregroundStyle(Theme.textPrimary)
@@ -905,41 +1082,77 @@ private struct PlanAheadCard: View {
                     .foregroundStyle(Theme.textSecondary)
             }
 
-            PlanFieldRow(asset: "icon_pin", label: "Destination") {
-                Menu {
-                    ForEach(TripPlan.destinations, id: \.self) { name in
-                        Button(name) { router.plan.destination = name }
-                    }
-                } label: {
+            PlanFieldRow(symbol: "location.fill", label: "Source", compact: true) {
+                Button { showSourceSheet = true } label: {
+                    PlanFieldValue(text: router.plan.source)
+                }
+            }
+
+            PlanFieldRow(asset: "icon_pin", label: "Destination", compact: true) {
+                Button { showDestinationSheet = true } label: {
                     PlanFieldValue(text: router.plan.destination)
                 }
             }
 
-            PlanFieldRow(symbol: "calendar", label: "Date") {
+            PlanFieldRow(symbol: "calendar", label: "Date", compact: true) {
                 Button { showDateSheet = true } label: {
                     PlanFieldValue(text: router.plan.dateText)
                 }
             }
 
-            PlanFieldRow(symbol: "clock", label: "Time") {
+            PlanFieldRow(symbol: "clock", label: "Time", compact: true) {
                 Button { showTimeSheet = true } label: {
                     PlanFieldValue(text: router.plan.timeText)
                 }
             }
 
-            Button("Check") { router.push(.tripPreview) }
-                .buttonStyle(.pillLight)
-                .padding(.top, 14)
+            Spacer(minLength: 0)
+
+            Button("Check") {
+                router.journeyFrom = router.plan.source
+                router.journeyTo = router.plan.destination
+                router.push(.tripPreview)
+            }
+            .buttonStyle(.pillLight)
         }
-        .padding(18)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navyCard(radius: 30, gradient: .raahaHero)
+        .sheet(isPresented: $showSourceSheet) {
+            LocationPickerSheet(
+                title: "Choose Origin",
+                prompt: "Search locality or station…",
+                current: router.plan.source,
+                suggestions: LocationSuggestions.origins
+            ) { chosen in
+                router.plan.source = chosen
+            }
+        }
+        .sheet(isPresented: $showDestinationSheet) {
+            LocationPickerSheet(
+                title: "Choose Destination",
+                prompt: "Search Chennai destination…",
+                current: router.plan.destination,
+                suggestions: LocationSuggestions.destinations
+            ) { chosen in
+                router.plan.destination = chosen
+            }
+        }
         .sheet(isPresented: $showDateSheet) {
             PickerSheet(title: "Date") {
-                DatePicker("Date", selection: $router.plan.date, displayedComponents: .date)
+                DatePicker(
+                    "Date",
+                    selection: $router.plan.date,
+                    in: TripPlan.selectableDateRange,
+                    displayedComponents: .date
+                )
                     .datePickerStyle(.graphical)
                     .labelsHidden()
                     .tint(Theme.accent)
                     .foregroundStyle(Theme.textPrimary)
+                    .onAppear {
+                        router.plan.date = TripPlan.clampedToSelectableRange(router.plan.date)
+                    }
             }
         }
         .sheet(isPresented: $showTimeSheet) {
@@ -951,6 +1164,9 @@ private struct PlanAheadCard: View {
                     .foregroundStyle(Theme.textPrimary)
             }
         }
+        .onAppear {
+            router.plan.date = TripPlan.clampedToSelectableRange(router.plan.date)
+        }
     }
 }
 
@@ -958,24 +1174,25 @@ private struct PlanFieldRow<Field: View>: View {
     var symbol: String? = nil
     var asset: String? = nil
     let label: String
+    var compact: Bool = false
     @ViewBuilder var field: Field
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             Group {
                 if let asset {
                     Image(asset)
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 18, height: 18)
+                        .frame(width: compact ? 16 : 18, height: compact ? 16 : 18)
                 } else if let symbol {
                     Image(systemName: symbol)
-                        .font(.raahaSubheadlineMedium)
+                        .font(compact ? .raahaFootnoteSemibold : .raahaSubheadlineMedium)
                 }
             }
             .foregroundStyle(Theme.accentMuted)
-            .frame(width: 34, height: 34)
+            .frame(width: compact ? 30 : 34, height: compact ? 30 : 34)
             .background(
                 Circle()
                     .fill(Theme.surface)
@@ -984,22 +1201,22 @@ private struct PlanFieldRow<Field: View>: View {
             .overlay(Circle().stroke(Theme.border, lineWidth: 1))
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: compact ? 4 : 8) {
                 Text(label)
-                    .font(.raahaSubheadlineMedium)
+                    .font(compact ? .raahaFootnoteSemibold : .raahaSubheadlineMedium)
                     .foregroundStyle(Theme.textPrimary)
                 field
             }
         }
-        .padding(14)
+        .padding(compact ? 10 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: compact ? 18 : 24, style: .continuous)
                 .fill(Theme.surfaceElevated.opacity(0.82))
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: compact ? 18 : 24, style: .continuous))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: compact ? 18 : 24, style: .continuous)
                 .stroke(Theme.border, lineWidth: 1)
         )
     }

@@ -391,6 +391,74 @@ enum ExploreMockData {
         return results.sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
     }
 
+    /// Resolves a Plan Ahead destination / origin label to a place with a real photo asset when possible.
+    static func place(matching name: String) -> ExplorePlace? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let lower = trimmed.lowercased()
+
+        if lower == "current location" { return nil }
+
+        if let exact = allPlaces.first(where: { $0.name.lowercased() == lower }) {
+            return exact
+        }
+
+        let aliases: [(String, ExplorePlace)] = [
+            ("chennai beach", marinaBeach),
+            ("marina", marinaBeach),
+            ("elliot", besantNagarBeach),
+            ("elliots", besantNagarBeach),
+            ("besant", besantNagarBeach),
+            ("kapaleeshwarar", kapaleeshwararTemple),
+            ("kapaleeswarar", kapaleeshwararTemple),
+            ("mylapore temple", kapaleeshwararTemple),
+            ("phoenix", phoenixMarketcity),
+            ("marketcity", phoenixMarketcity),
+            ("guindy", guindyNationalPark),
+            ("san thome", sanThomeBasilica),
+            ("egmore museum", governmentMuseum),
+            ("museum", governmentMuseum),
+            ("t. nagar", ranganathanStreet),
+            ("t nagar", ranganathanStreet),
+            ("ranganathan", ranganathanStreet)
+        ]
+        for (alias, place) in aliases where lower.contains(alias) {
+            return place
+        }
+
+        return allPlaces.first { place in
+            place.name.lowercased().contains(lower)
+                || lower.contains(place.name.lowercased())
+                || place.tags.contains { tag in
+                    lower.contains(tag) || tag.contains(lower)
+                }
+        }
+    }
+
+    /// Places near a destination, ranked by true geographic distance and excluding the destination itself.
+    static func nearbyPlaces(
+        around destination: ExplorePlace,
+        limit: Int = 8
+    ) -> [(place: ExplorePlace, distanceMeters: CLLocationDistance)] {
+        let origin = CLLocation(
+            latitude: destination.coordinate.latitude,
+            longitude: destination.coordinate.longitude
+        )
+
+        return allPlaces
+            .filter { $0.id != destination.id }
+            .map { place -> (ExplorePlace, CLLocationDistance) in
+                let location = CLLocation(
+                    latitude: place.coordinate.latitude,
+                    longitude: place.coordinate.longitude
+                )
+                return (place, origin.distance(from: location))
+            }
+            .sorted { $0.1 < $1.1 }
+            .prefix(limit)
+            .map { (place: $0.0, distanceMeters: $0.1) }
+    }
+
     /// Autocomplete suggestions generated from local mock places.
     static func searchSuggestions(for query: String) -> [String] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

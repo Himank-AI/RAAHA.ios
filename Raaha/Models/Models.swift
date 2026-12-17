@@ -331,14 +331,65 @@ struct FrequentJourney: Identifiable {
 }
 
 struct TripPlan {
+    var source: String = "Current Location"
     var destination: String = "Chennai Beach"
     var date: Date = TripPlan.nextSaturdayAtTen()
 
-    static let destinations = ["Chennai Beach", "Marina Beach", "Kapaleeshwarar Temple", "Besant Nagar Beach"]
+    static let sources = [
+        "Current Location",
+        "Chennai Central",
+        "Egmore Railway Station",
+        "Chennai Airport",
+        "T. Nagar",
+        "Alandur Metro Station",
+        "Adyar",
+        "Guindy",
+        "Anna Nagar",
+        "Tambaram",
+        "Koyambedu CMBT",
+        "Velachery"
+    ]
+
+    static let destinations = [
+        "Chennai Beach",
+        "Marina Beach",
+        "Kapaleeshwarar Temple",
+        "Besant Nagar Beach",
+        "Phoenix Mall, Velachery",
+        "T. Nagar",
+        "Chennai Airport",
+        "Anna Nagar"
+    ]
 
     var dateText: String { Self.format(date, "EEE, d MMM yyyy") }
     var timeText: String { Self.format(date, "h:mm a") }
     var combinedText: String { "\(dateText) · \(timeText)" }
+    var routeText: String { "\(source) → \(destination)" }
+
+    /// Inclusive travel window: start of today through start of today + 7 days.
+    static var selectableDateRange: ClosedRange<Date> {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date())
+        let end = cal.date(byAdding: .day, value: 7, to: start) ?? start
+        return start...end
+    }
+
+    /// Keeps the selected date/time inside the 7-day travel window while preserving time-of-day when possible.
+    static func clampedToSelectableRange(_ date: Date, calendar: Calendar = .current) -> Date {
+        let range = selectableDateRange
+        let day = calendar.startOfDay(for: date)
+        let clampedDay: Date
+        if day < range.lowerBound {
+            clampedDay = range.lowerBound
+        } else if day > range.upperBound {
+            clampedDay = range.upperBound
+        } else {
+            return date
+        }
+        let hour = calendar.component(.hour, from: date)
+        let minute = calendar.component(.minute, from: date)
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: clampedDay) ?? clampedDay
+    }
 
     private static func format(_ date: Date, _ pattern: String) -> String {
         let f = DateFormatter()
@@ -354,6 +405,7 @@ struct TripPlan {
         let delta = (7 - weekday + 7) % 7
         let add = delta == 0 ? 7 : delta
         let saturday = cal.date(byAdding: .day, value: add, to: start) ?? start
-        return cal.date(bySettingHour: 10, minute: 0, second: 0, of: saturday) ?? saturday
+        let atTen = cal.date(bySettingHour: 10, minute: 0, second: 0, of: saturday) ?? saturday
+        return clampedToSelectableRange(atTen, calendar: cal)
     }
 }

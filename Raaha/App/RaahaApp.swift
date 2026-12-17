@@ -51,6 +51,19 @@ struct RootView: View {
         .environment(launch)
         .environment(ads)
         .preferredColorScheme(appearance.preferredColorScheme)
+        .onAppear {
+            // Opt-in only when launched with these args (simulator verification).
+            if ProcessInfo.processInfo.arguments.contains("-UITestSkipLogin")
+                || ProcessInfo.processInfo.arguments.contains("-UITestOpenTripPreview")
+            {
+                launch.isPresenting = false
+                router.showLogin = false
+            }
+            if ProcessInfo.processInfo.arguments.contains("-UITestOpenTripPreview") {
+                router.tab = .explore
+                router.explorePath = [.tripPreview]
+            }
+        }
     }
 }
 
