@@ -2,6 +2,18 @@ import SwiftUI
 
 struct TripPreviewView: View {
     @Environment(AppRouter.self) private var router
+    @State private var reminderIsSet = false
+    @State private var showReminderPrompt = false
+    @State private var showReminderSuccess = false
+    @State private var showReminderFailure = false
+    @State private var confirmedFireDate: Date?
+
+    private var tripKey: String {
+        TripReminderScheduler.identifier(
+            destination: router.plan.destination,
+            departure: router.plan.date
+        )
+    }
 
     var body: some View {
         ScrollView {
@@ -49,17 +61,92 @@ struct TripPreviewView: View {
         }
         .contentMargins(.bottom, 16, for: .scrollContent)
         .safeAreaInset(edge: .bottom) {
-            Button {
-                router.push(.tripSaved)
-            } label: {
-                ChevronLabel(title: "Save Trip")
+            VStack(spacing: 8) {
+                Button {
+                    guard !reminderIsSet else { return }
+                    showReminderPrompt = true
+                } label: {
+                    Text(reminderIsSet ? "Reminder Set" : "Remind Me")
+                }
+                .buttonStyle(.pillDark)
+                .accessibilityIdentifier("trip-preview-remind-me")
+
+                Button {
+                    router.push(.tripSaved)
+                } label: {
+                    ChevronLabel(title: "Save Trip")
+                }
+                .buttonStyle(.pillLight)
             }
-            .buttonStyle(.pillLight)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
         .raahaScreenBackground()
         .pushedChrome(leadingTitle: "Trip Preview")
+        .onChange(of: tripKey) { _, _ in
+            reminderIsSet = false
+            confirmedFireDate = nil
+            showReminderPrompt = false
+            showReminderSuccess = false
+            showReminderFailure = false
+        }
+        .task(id: tripKey) {
+            let destination = router.plan.destination
+            let departure = router.plan.date
+            let key = tripKey
+            let exists = await TripReminderScheduler.hasReminder(
+                destination: destination,
+                departure: departure
+            )
+            guard !Task.isCancelled, key == tripKey, exists else { return }
+            reminderIsSet = true
+        }
+        .alert("Would you like a reminder?", isPresented: $showReminderPrompt) {
+            Button("Set Reminder") {
+                Task { await scheduleReminder() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Do you want RAAHA to remind you about your journey to \(router.plan.destination) 12 hours before your planned departure?")
+        }
+        .alert("Reminder set", isPresented: $showReminderSuccess) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(successMessage)
+        }
+        .alert("Reminder not set", isPresented: $showReminderFailure) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Allow notifications for RAAHA, then tap Remind Me again.")
+        }
+    }
+
+    private var successMessage: String {
+        let destination = router.plan.destination
+        guard let confirmedFireDate else {
+            return "RAAHA will remind you about your journey to \(destination) 12 hours before departure."
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEE, d MMM yyyy 'at' h:mm a"
+        let when = formatter.string(from: confirmedFireDate)
+        return "RAAHA will remind you about your journey to \(destination) on \(when)."
+    }
+
+    private func scheduleReminder() async {
+        guard !reminderIsSet else { return }
+        let destination = router.plan.destination
+        let departure = router.plan.date
+        guard let fireDate = await TripReminderScheduler.schedule(
+            destination: destination,
+            departure: departure
+        ) else {
+            showReminderFailure = true
+            return
+        }
+        confirmedFireDate = fireDate
+        reminderIsSet = true
+        showReminderSuccess = true
     }
 
     private var hero: some View {
