@@ -79,7 +79,7 @@ public struct ChennaiServiceArea: Sendable {
     /// Encompasses GCC & CMA limits: Ennore (N), Minjur (N), Red Hills (NW), Avadi (W),
     /// Poonamallee (W), Kundrathur (SW), Tambaram (SW), Vandalur / Kelambakkam border (S),
     /// Kovalam / Muttukadu inlet (SE), and the Bay of Bengal coastline (E).
-    public let polygon: [CLLocationCoordinate2D] = [
+    private static let chennaiBoundaryPolygon: [CLLocationCoordinate2D] = [
         CLLocationCoordinate2D(latitude: 13.2600, longitude: 80.3350), // Ennore Port / North Coast
         CLLocationCoordinate2D(latitude: 13.2800, longitude: 80.2600), // Minjur North
         CLLocationCoordinate2D(latitude: 13.2300, longitude: 80.1500), // Sholavaram / Red Hills North
@@ -98,6 +98,8 @@ public struct ChennaiServiceArea: Sendable {
         CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.3050), // Royapuram / Kasimedu Coast
         CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.3150)  // Tiruvottiyur Coast
     ]
+
+    public let polygon: [CLLocationCoordinate2D]
 
     /// Bounding box for O(1) early rejection before polygon ray-casting.
     public let boundingBox: (minLat: Double, maxLat: Double, minLon: Double, maxLon: Double)
@@ -118,26 +120,8 @@ public struct ChennaiServiceArea: Sendable {
     ]
 
     public init() {
-        // Compute bounding box from polygon
-        let poly = [
-            CLLocationCoordinate2D(latitude: 13.2600, longitude: 80.3350),
-            CLLocationCoordinate2D(latitude: 13.2800, longitude: 80.2600),
-            CLLocationCoordinate2D(latitude: 13.2300, longitude: 80.1500),
-            CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.1200),
-            CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.0600),
-            CLLocationCoordinate2D(latitude: 13.0500, longitude: 80.0200),
-            CLLocationCoordinate2D(latitude: 12.9800, longitude: 80.0500),
-            CLLocationCoordinate2D(latitude: 12.9200, longitude: 80.0700),
-            CLLocationCoordinate2D(latitude: 12.8700, longitude: 80.0700),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.1000),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2200),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2600),
-            CLLocationCoordinate2D(latitude: 12.9000, longitude: 80.2650),
-            CLLocationCoordinate2D(latitude: 12.9900, longitude: 80.2750),
-            CLLocationCoordinate2D(latitude: 13.0600, longitude: 80.2900),
-            CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.3050),
-            CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.3150)
-        ]
+        let poly = Self.chennaiBoundaryPolygon
+        self.polygon = poly
 
         var minLat = Double.infinity
         var maxLat = -Double.infinity

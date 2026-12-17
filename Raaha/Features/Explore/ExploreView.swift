@@ -5,18 +5,47 @@ import SwiftUI
 struct ExploreView: View {
     enum Segment { case places, planAhead }
 
+    @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
-    @State private var vm = ExploreViewModel()
+    @State private var vm: ExploreViewModel?
+    private let injectedViewModel: ExploreViewModel?
 
     @State private var segment: Segment = .places
     @State private var selectedPlace: ExplorePlace?
     @State private var selectedEvent: EventModel?
     @State private var showAllNearby = false
 
+    init(viewModel: ExploreViewModel? = nil) {
+        self.injectedViewModel = viewModel
+        _vm = State(initialValue: viewModel)
+    }
+
     var body: some View {
+        Group {
+            if let vm {
+                exploreBody(vm: vm)
+            } else {
+                Color.clear
+                    .raahaScreenBackground()
+                    .navyHeaderChrome()
+            }
+        }
+        .onAppear {
+            let activeVM = ensureViewModel()
+            activeVM.onAppear()
+        }
+        .task(id: router.exploreRequest?.token) {
+            guard router.exploreRequest != nil else { return }
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            await openPendingExplorePlace()
+        }
+    }
+
+    @ViewBuilder
+    private func exploreBody(vm: ExploreViewModel) -> some View {
         @Bindable var vm = vm
         VStack(spacing: 0) {
-            header
+            header(vm: vm)
 
             ScrollView(.vertical, showsIndicators: false) {
                 Group {
@@ -41,15 +70,9 @@ struct ExploreView: View {
         }
         .raahaScreenBackground()
         .navyHeaderChrome()
-        .onAppear { vm.onAppear() }
         .onChange(of: vm.query) { _, newValue in vm.onQueryChange(newValue) }
         .onChange(of: vm.activeFilter) { _, filter in
             router.lastExploreFilter = filter == .all ? nil : filter
-        }
-        .task(id: router.exploreRequest?.token) {
-            guard router.exploreRequest != nil else { return }
-            try? await Task.sleep(nanoseconds: 80_000_000)
-            openPendingExplorePlace()
         }
         .navigationDestination(item: $selectedPlace) { place in
             PlaceDetailView(place: place)
@@ -75,22 +98,34 @@ struct ExploreView: View {
         }
     }
 
-    private func openPendingExplorePlace() {
+    @discardableResult
+    private func ensureViewModel() -> ExploreViewModel {
+        if let vm { return vm }
+        let created = injectedViewModel ?? ExploreViewModel(
+            placesRepository: dependencies.placesRepository,
+            locationService: dependencies.locationService
+        )
+        vm = created
+        return created
+    }
+
+    private func openPendingExplorePlace() async {
         guard let request = router.exploreRequest else { return }
         router.exploreRequest = nil
         segment = .places
-        if vm.activeFilter != request.filter {
-            vm.setFilter(request.filter)
+        let activeVM = ensureViewModel()
+        if activeVM.activeFilter != request.filter {
+            activeVM.setFilter(request.filter)
         }
         guard let placeID = request.placeID,
-              let place = ExploreMockData.allPlaces.first(where: { $0.id == placeID })
+              let place = await activeVM.resolvePlace(id: placeID)
         else { return }
         selectedPlace = place
     }
 
     // MARK: Header
 
-    private var header: some View {
+    private func header(vm: ExploreViewModel) -> some View {
         NavyHeader {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Explore")
@@ -103,7 +138,7 @@ struct ExploreView: View {
                     segmentButton("Plan Ahead", symbol: "calendar", value: .planAhead)
                 }
 
-                searchField
+                searchField(vm: vm)
             }
         }
     }
@@ -155,8 +190,9 @@ struct ExploreView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var searchField: some View {
-        HStack(spacing: 10) {
+    private func searchField(vm: ExploreViewModel) -> some View {
+        @Bindable var vm = vm
+        return HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.raahaSubheadlineMedium)
                 .foregroundStyle(Theme.accentMuted)
@@ -1060,6 +1096,7 @@ private struct PickerSheet<Content: View>: View {
 
 #Preview("Explore - Light") {
     ExploreView()
+        .environment(AppDependencies.preview())
         .environment(AppRouter())
         .environment(AdImpressionTracker.shared)
         .preferredColorScheme(.light)
@@ -1067,6 +1104,7 @@ private struct PickerSheet<Content: View>: View {
 
 #Preview("Explore - Dark") {
     ExploreView()
+        .environment(AppDependencies.preview())
         .environment(AppRouter())
         .environment(AdImpressionTracker.shared)
         .preferredColorScheme(.dark)

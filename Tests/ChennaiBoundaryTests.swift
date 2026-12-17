@@ -1,40 +1,12 @@
-import Foundation
 import CoreLocation
 import MapKit
+import XCTest
+@testable import Raaha
 
-final class TestRunner {
-    var totalTests = 0
-    var passedTests = 0
-    var failedTests = 0
+final class ChennaiBoundaryTests: XCTestCase {
 
-    func assert(_ condition: Bool, _ testName: String, line: Int = #line) {
-        totalTests += 1
-        if condition {
-            passedTests += 1
-            print("  ✅ PASS: \(testName)")
-        } else {
-            failedTests += 1
-            print("  ❌ FAIL: \(testName) (line \(line))")
-        }
-    }
-
-    func report() {
-        print("\n==========================================")
-        print("TEST SUITE RESULTS: \(passedTests)/\(totalTests) Passed (\(failedTests) Failed)")
-        print("==========================================")
-        if failedTests > 0 {
-            exit(1)
-        }
-    }
-}
-
-@main
-struct ChennaiBoundaryTestsApp {
-    static func main() {
-        let runner = TestRunner()
+    func testApprovedChennaiLocalities() {
         let serviceArea = ChennaiServiceArea.shared
-
-        print("\n--- TEST GROUP 1: Approved Chennai Localities ---")
         let chennaiLocalities: [(String, CLLocationCoordinate2D)] = [
             ("Marina Beach", CLLocationCoordinate2D(latitude: 13.0500, longitude: 80.2824)),
             ("Besant Nagar Beach", CLLocationCoordinate2D(latitude: 13.0001, longitude: 80.2667)),
@@ -54,15 +26,19 @@ struct ChennaiBoundaryTestsApp {
         ]
 
         for (name, coord) in chennaiLocalities {
-            runner.assert(serviceArea.validate(coordinate: coord), "Chennai locality '\(name)' must be accepted")
+            XCTAssertTrue(serviceArea.validate(coordinate: coord), "Chennai locality '\(name)' must be accepted")
         }
+    }
 
-        print("\n--- TEST GROUP 2: Curated Approved Localities in ServiceArea ---")
+    func testCuratedApprovedLocalitiesInServiceArea() {
+        let serviceArea = ChennaiServiceArea.shared
         for locality in serviceArea.approvedLocalities {
-            runner.assert(serviceArea.validate(coordinate: locality.coordinate), "Curated locality '\(locality.name)' must be within boundary")
+            XCTAssertTrue(serviceArea.validate(coordinate: locality.coordinate), "Curated locality '\(locality.name)' must be within boundary")
         }
+    }
 
-        print("\n--- TEST GROUP 3: Outside Service Boundary Rejection ---")
+    func testOutsideServiceBoundaryRejection() {
+        let serviceArea = ChennaiServiceArea.shared
         let outsideCoordinates: [(String, CLLocationCoordinate2D)] = [
             // CRITICAL REQUIREMENT: San Francisco must be rejected
             ("San Francisco, CA, USA", CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)),
@@ -86,29 +62,35 @@ struct ChennaiBoundaryTestsApp {
         ]
 
         for (name, coord) in outsideCoordinates {
-            runner.assert(!serviceArea.validate(coordinate: coord), "Outside location '\(name)' MUST be rejected")
+            XCTAssertFalse(serviceArea.validate(coordinate: coord), "Outside location '\(name)' MUST be rejected")
         }
+    }
 
-        print("\n--- TEST GROUP 4: Architectural Decision & Config Verification ---")
-        runner.assert(ChennaiServiceArea.isMahabalipuramIncluded == false, "Mahabalipuram must be explicitly excluded (isMahabalipuramIncluded == false)")
-        runner.assert(serviceArea.serviceCity == "Chennai", "Service city must be Chennai")
-        runner.assert(serviceArea.serviceState == "Tamil Nadu", "Service state must be Tamil Nadu")
-        runner.assert(serviceArea.serviceCountry == "India", "Service country must be India")
-        runner.assert(serviceArea.serviceCountryCode == "IN", "Service country code must be IN")
+    func testArchitecturalDecisionAndConfigVerification() {
+        let serviceArea = ChennaiServiceArea.shared
+        XCTAssertFalse(ChennaiServiceArea.isMahabalipuramIncluded, "Mahabalipuram must be explicitly excluded (isMahabalipuramIncluded == false)")
+        XCTAssertEqual(serviceArea.serviceCity, "Chennai", "Service city must be Chennai")
+        XCTAssertEqual(serviceArea.serviceState, "Tamil Nadu", "Service state must be Tamil Nadu")
+        XCTAssertEqual(serviceArea.serviceCountry, "India", "Service country must be India")
+        XCTAssertEqual(serviceArea.serviceCountryCode, "IN", "Service country code must be IN")
+    }
 
-        print("\n--- TEST GROUP 5: User Location Awareness ---")
+    func testUserLocationAwareness() {
+        let serviceArea = ChennaiServiceArea.shared
         let userInSF = CLLocation(latitude: 37.7749, longitude: -122.4194)
         let userInMahabalipuram = CLLocation(latitude: 12.6269, longitude: 80.1927)
         let userInMarina = CLLocation(latitude: 13.0500, longitude: 80.2824)
         let userInTNagar = CLLocation(latitude: 13.0418, longitude: 80.2341)
 
-        runner.assert(!serviceArea.isUserInChennai(location: userInSF), "User in SF is detected outside Chennai")
-        runner.assert(!serviceArea.isUserInChennai(location: userInMahabalipuram), "User in Mahabalipuram is detected outside Chennai")
-        runner.assert(serviceArea.isUserInChennai(location: userInMarina), "User in Marina Beach is detected inside Chennai")
-        runner.assert(serviceArea.isUserInChennai(location: userInTNagar), "User in T. Nagar is detected inside Chennai")
-        runner.assert(!serviceArea.isUserInChennai(location: nil), "Nil location is safely handled as false")
+        XCTAssertFalse(serviceArea.isUserInChennai(location: userInSF), "User in SF is detected outside Chennai")
+        XCTAssertFalse(serviceArea.isUserInChennai(location: userInMahabalipuram), "User in Mahabalipuram is detected outside Chennai")
+        XCTAssertTrue(serviceArea.isUserInChennai(location: userInMarina), "User in Marina Beach is detected inside Chennai")
+        XCTAssertTrue(serviceArea.isUserInChennai(location: userInTNagar), "User in T. Nagar is detected inside Chennai")
+        XCTAssertFalse(serviceArea.isUserInChennai(location: nil), "Nil location is safely handled as false")
+    }
 
-        print("\n--- TEST GROUP 6: MapItem Filtering ---")
+    func testMapItemFiltering() {
+        let serviceArea = ChennaiServiceArea.shared
         let sfMapItem = MKMapItem.raahaItem(
             coordinate: CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194),
             name: "Golden Gate Grill, San Francisco"
@@ -118,32 +100,43 @@ struct ChennaiBoundaryTestsApp {
             name: "Murugan Idli Shop, T. Nagar, Chennai"
         )
 
-        runner.assert(!serviceArea.validate(mapItem: sfMapItem), "San Francisco MapItem is rejected by mapItem validator")
-        runner.assert(serviceArea.validate(mapItem: chennaiMapItem), "Chennai MapItem is accepted by mapItem validator")
+        XCTAssertFalse(serviceArea.validate(mapItem: sfMapItem), "San Francisco MapItem is rejected by mapItem validator")
+        XCTAssertTrue(serviceArea.validate(mapItem: chennaiMapItem), "Chennai MapItem is accepted by mapItem validator")
 
         let filteredItems = serviceArea.filterMapItems([sfMapItem, chennaiMapItem])
-        runner.assert(filteredItems.count == 1, "filterMapItems must filter out SF item")
-        runner.assert(filteredItems.first?.name == "Murugan Idli Shop, T. Nagar, Chennai", "filterMapItems retains Chennai item")
+        XCTAssertEqual(filteredItems.count, 1, "filterMapItems must filter out SF item")
+        XCTAssertEqual(filteredItems.first?.name, "Murugan Idli Shop, T. Nagar, Chennai", "filterMapItems retains Chennai item")
+    }
 
-        print("\n--- TEST GROUP 7: ExplorePlace Domain Model & Cache Revalidation ---")
+    func testExplorePlaceDomainModelAndCacheRevalidation() {
+        let serviceArea = ChennaiServiceArea.shared
+        let sfMapItem = MKMapItem.raahaItem(
+            coordinate: CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194),
+            name: "Golden Gate Grill, San Francisco"
+        )
+        let chennaiMapItem = MKMapItem.raahaItem(
+            coordinate: CLLocationCoordinate2D(latitude: 13.0418, longitude: 80.2341),
+            name: "Murugan Idli Shop, T. Nagar, Chennai"
+        )
+
         let chennaiPlace = ExplorePlace(mapItem: chennaiMapItem)
         let sfPlace = ExplorePlace(mapItem: sfMapItem)
 
-        runner.assert(chennaiPlace.isValidChennaiLocation, "Chennai ExplorePlace isValidChennaiLocation must be true")
-        runner.assert(!sfPlace.isValidChennaiLocation, "San Francisco ExplorePlace isValidChennaiLocation must be false")
+        XCTAssertTrue(chennaiPlace.isValidChennaiLocation, "Chennai ExplorePlace isValidChennaiLocation must be true")
+        XCTAssertFalse(sfPlace.isValidChennaiLocation, "San Francisco ExplorePlace isValidChennaiLocation must be false")
 
         let validatedPlaces = serviceArea.filterPlaces([chennaiPlace, sfPlace])
-        runner.assert(validatedPlaces.count == 1, "filterPlaces must discard SF place")
-        runner.assert(validatedPlaces.first?.name == "Murugan Idli Shop, T. Nagar, Chennai", "filterPlaces retains Chennai place")
+        XCTAssertEqual(validatedPlaces.count, 1, "filterPlaces must discard SF place")
+        XCTAssertEqual(validatedPlaces.first?.name, "Murugan Idli Shop, T. Nagar, Chennai", "filterPlaces retains Chennai place")
 
         let revalidatedCache = serviceArea.revalidate(cachedPlaces: [chennaiPlace, sfPlace])
-        runner.assert(revalidatedCache.count == 1, "revalidate(cachedPlaces:) must purge outside-area items from cache")
+        XCTAssertEqual(revalidatedCache.count, 1, "revalidate(cachedPlaces:) must purge outside-area items from cache")
+    }
 
-        print("\n--- TEST GROUP 8: Bounding Box Efficiency ---")
-        runner.assert(!serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 0, longitude: 0)), "Null island rejected")
-        runner.assert(!serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: -80, longitude: 80)), "Antarctica rejected")
-        runner.assert(!serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)), "Paris, France rejected")
-
-        runner.report()
+    func testBoundingBoxEfficiency() {
+        let serviceArea = ChennaiServiceArea.shared
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 0, longitude: 0)), "Null island rejected")
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: -80, longitude: 80)), "Antarctica rejected")
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)), "Paris, France rejected")
     }
 }

@@ -1,49 +1,22 @@
-import Foundation
 import UIKit
+import XCTest
+@testable import Raaha
 
-final class ThemeTestRunner {
-    var totalTests = 0
-    var passedTests = 0
-    var failedTests = 0
+final class ThemeTests: XCTestCase {
 
-    func assert(_ condition: Bool, _ name: String, line: Int = #line) {
-        totalTests += 1
-        if condition {
-            passedTests += 1
-            print("  ✅ PASS: \(name)")
-        } else {
-            failedTests += 1
-            print("  ❌ FAIL: \(name) (line \(line))")
+    func testSemanticTokenMetadataAndHexRanges() {
+        XCTAssertEqual(Theme.allTokenSpecs.count, 22, "Theme defines 22 documented token specs")
+        for spec in Theme.allTokenSpecs {
+            XCTAssertTrue(!spec.name.isEmpty && !spec.role.isEmpty, "Spec \(spec.name) has name and role")
+            XCTAssertTrue(spec.lightHex <= 0xFFFFFF && spec.darkHex <= 0xFFFFFF, "Spec \(spec.name) hexes are 24-bit RGB")
         }
     }
 
-    func report() {
-        print("\n==========================================")
-        print("THEME TESTS: \(passedTests)/\(totalTests) Passed (\(failedTests) Failed)")
-        print("==========================================")
-        if failedTests > 0 {
-            exit(1)
-        }
-    }
-}
-
-@main
-struct ThemeTestsApp {
-    static func main() {
-        let runner = ThemeTestRunner()
-
+    func testAssetCatalogColorSetsResolveInLightAndDark() {
         let lightTraits = UITraitCollection(userInterfaceStyle: .light)
         let darkTraits = UITraitCollection(userInterfaceStyle: .dark)
+        let hostBundle = Bundle(for: AppRouter.self)
 
-        // 1. Every semantic token has non-empty metadata & valid hex ranges
-        runner.assert(Theme.allTokenSpecs.count == 22, "Theme defines 22 documented token specs")
-        for spec in Theme.allTokenSpecs {
-            runner.assert(!spec.name.isEmpty && !spec.role.isEmpty, "Spec \(spec.name) has name and role")
-            runner.assert(spec.lightHex <= 0xFFFFFF && spec.darkHex <= 0xFFFFFF, "Spec \(spec.name) hexes are 24-bit RGB")
-        }
-
-        // 2. Verify every Asset Catalog Color Set resolves from Raaha.app in both Light & Dark appearances
-        let appBundle = Bundle(path: "/tmp/RaahaDerivedData/Build/Products/Debug-iphonesimulator/Raaha.app")
         let assetNames = [
             "AccentColor", "LaunchBackground", "background", "backgroundSecondary",
             "surface", "surfaceElevated", "border", "accentSoft", "accentMuted",
@@ -51,11 +24,12 @@ struct ThemeTestsApp {
             "success", "warning", "danger",
             "modeWalk", "modeBike", "modeAuto", "modeBus", "modeCab", "modeTrain", "modeMetro"
         ]
-        if let bundle = appBundle {
+
+        if UIColor(named: "background", in: hostBundle, compatibleWith: lightTraits) != nil {
             for name in assetNames {
-                let lightColor = UIColor(named: name, in: bundle, compatibleWith: lightTraits)
-                let darkColor = UIColor(named: name, in: bundle, compatibleWith: darkTraits)
-                runner.assert(lightColor != nil && darkColor != nil, "Asset '\(name)' resolves in Light & Dark")
+                let lightColor = UIColor(named: name, in: hostBundle, compatibleWith: lightTraits)
+                let darkColor = UIColor(named: name, in: hostBundle, compatibleWith: darkTraits)
+                XCTAssertTrue(lightColor != nil && darkColor != nil, "Asset '\(name)' resolves in Light & Dark")
             }
         } else {
             let uiTokens: [(String, UIColor)] = [
@@ -70,7 +44,7 @@ struct ThemeTestsApp {
             for (name, color) in uiTokens {
                 let resolvedLight = color.resolvedColor(with: lightTraits)
                 let resolvedDark = color.resolvedColor(with: darkTraits)
-                runner.assert(resolvedLight == resolvedLight && resolvedDark == resolvedDark, "UIColor \(name) resolves")
+                XCTAssertTrue(resolvedLight == resolvedLight && resolvedDark == resolvedDark, "UIColor \(name) resolves")
             }
         }
 
@@ -78,10 +52,11 @@ struct ThemeTestsApp {
             let c = Theme.uiMode(mode)
             let l = c.resolvedColor(with: lightTraits)
             let d = c.resolvedColor(with: darkTraits)
-            runner.assert(l == l && d == d, "Mode \(mode.displayName) UIColor resolves under light & dark traits")
+            XCTAssertTrue(l == l && d == d, "Mode \(mode.displayName) UIColor resolves under light & dark traits")
         }
+    }
 
-        // 3. WCAG 2.1 AA contrast validation on key text & UI pairs
+    func testWCAGContrastValidation() {
         let pairs: [(String, UInt32, UInt32, Double)] = [
             ("Light textPrimary on background", 0x1E1B4B, 0xF3EEE4, 4.5),
             ("Light textPrimary on surface", 0x1E1B4B, 0xF9F6F0, 4.5),
@@ -105,9 +80,7 @@ struct ThemeTestsApp {
 
         for (label, fg, bg, minRatio) in pairs {
             let ratio = Theme.contrastRatio(foregroundHex: fg, backgroundHex: bg)
-            runner.assert(ratio >= minRatio, "\(label): \(String(format: "%.2f", ratio)):1 >= \(minRatio):1")
+            XCTAssertGreaterThanOrEqual(ratio, minRatio, "\(label): \(String(format: "%.2f", ratio)):1 >= \(minRatio):1")
         }
-
-        runner.report()
     }
 }

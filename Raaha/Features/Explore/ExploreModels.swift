@@ -2,11 +2,19 @@ import Foundation
 import CoreLocation
 import MapKit
 
+// MARK: - Business Status
+
+enum BusinessStatus: String, Hashable, Sendable {
+    case operational = "OPERATIONAL"
+    case closedTemporarily = "CLOSED_TEMPORARILY"
+    case closedPermanently = "CLOSED_PERMANENTLY"
+}
+
 // MARK: - Domain Model
 
 /// Unified place model representing a Chennai destination, restaurant, or landmark.
-/// Designed for fast, offline frontend rendering with rich static mock data.
-struct ExplorePlace: Identifiable, Hashable {
+/// Supports both bundled offline mock assets and remote place details/photos.
+struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
     let id: String
     let name: String
     let category: PlaceCategory
@@ -18,8 +26,13 @@ struct ExplorePlace: Identifiable, Hashable {
     let rating: Double?
     let reviewCount: Int?
     let openingStatus: String?
+    let openNowFlag: Bool?
+    let businessStatus: BusinessStatus?
+    let weekdayHours: [String]
     let coordinate: CLLocationCoordinate2D
     let localAssetImageName: String?
+    let photoURL: URL?
+    let photoReference: String?
     let tags: [String]
 
     init(
@@ -34,8 +47,13 @@ struct ExplorePlace: Identifiable, Hashable {
         rating: Double? = nil,
         reviewCount: Int? = nil,
         openingStatus: String? = "Open now",
+        openNowFlag: Bool? = nil,
+        businessStatus: BusinessStatus? = nil,
+        weekdayHours: [String] = [],
         coordinate: CLLocationCoordinate2D,
         localAssetImageName: String? = nil,
+        photoURL: URL? = nil,
+        photoReference: String? = nil,
         tags: [String] = []
     ) {
         self.id = id
@@ -49,8 +67,13 @@ struct ExplorePlace: Identifiable, Hashable {
         self.rating = rating
         self.reviewCount = reviewCount
         self.openingStatus = openingStatus
+        self.openNowFlag = openNowFlag
+        self.businessStatus = businessStatus
+        self.weekdayHours = weekdayHours
         self.coordinate = coordinate
         self.localAssetImageName = localAssetImageName
+        self.photoURL = photoURL
+        self.photoReference = photoReference
         self.tags = tags
     }
 
@@ -68,7 +91,12 @@ struct ExplorePlace: Identifiable, Hashable {
         self.rating = nil
         self.reviewCount = nil
         self.openingStatus = "Open now"
+        self.openNowFlag = nil
+        self.businessStatus = nil
+        self.weekdayHours = []
         self.localAssetImageName = nil
+        self.photoURL = nil
+        self.photoReference = nil
         self.tags = []
 
         if #available(iOS 26.0, *) {
@@ -110,8 +138,14 @@ struct ExplorePlace: Identifiable, Hashable {
     }
 
     var isOpenNow: Bool? {
-        guard let status = openingStatus?.lowercased() else { return nil }
-        return status.contains("open")
+        if let openNowFlag { return openNowFlag }
+        if let businessStatus, businessStatus != .operational { return false }
+        guard let status = openingStatus?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else {
+            return nil
+        }
+        if status.hasPrefix("open") { return true }
+        if status.hasPrefix("closed") { return false }
+        return nil
     }
 
     /// SF Symbol name that best matches the category.
@@ -258,7 +292,26 @@ enum PlacesLoadState: Equatable {
         switch (lhs, rhs) {
         case (.idle, .idle), (.loading, .loading), (.empty, .empty): return true
         case let (.error(a), .error(b)): return a == b
-        case let (.loaded(a), .loaded(b)): return a.map(\.id) == b.map(\.id)
+        case let (.loaded(a), .loaded(b)):
+            return a.count == b.count && zip(a, b).allSatisfy { lhs, rhs in
+                lhs.id == rhs.id
+                    && lhs.name == rhs.name
+                    && lhs.address == rhs.address
+                    && lhs.locality == rhs.locality
+                    && lhs.phoneNumber == rhs.phoneNumber
+                    && lhs.website == rhs.website
+                    && lhs.rating == rhs.rating
+                    && lhs.reviewCount == rhs.reviewCount
+                    && lhs.openingStatus == rhs.openingStatus
+                    && lhs.openNowFlag == rhs.openNowFlag
+                    && lhs.businessStatus == rhs.businessStatus
+                    && lhs.weekdayHours == rhs.weekdayHours
+                    && lhs.distance == rhs.distance
+                    && lhs.photoURL == rhs.photoURL
+                    && lhs.photoReference == rhs.photoReference
+                    && lhs.localAssetImageName == rhs.localAssetImageName
+                    && lhs.tags == rhs.tags
+            }
         default: return false
         }
     }

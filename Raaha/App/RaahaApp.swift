@@ -22,6 +22,7 @@ struct RaahaApp: App {
 
 struct RootView: View {
     @Environment(AppearanceController.self) private var appearance
+    @State private var dependencies = AppDependencies.live
     @State private var router = AppRouter()
     @State private var launch = LaunchTransitionManager()
     @State private var ads = AdImpressionTracker.shared
@@ -47,6 +48,7 @@ struct RootView: View {
                     .zIndex(1)
             }
         }
+        .environment(dependencies)
         .environment(router)
         .environment(launch)
         .environment(ads)

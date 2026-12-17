@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 // MARK: - Transport
@@ -332,9 +333,44 @@ struct FrequentJourney: Identifiable {
 
 struct TripPlan {
     var destination: String = "Chennai Beach"
+    var coordinate: CLLocationCoordinate2D? = nil
+    var locality: String? = nil
     var date: Date = TripPlan.nextSaturdayAtTen()
 
     static let destinations = ["Chennai Beach", "Marina Beach", "Kapaleeshwarar Temple", "Besant Nagar Beach"]
+
+    /// Inclusive booking window from start of today through the end of the 7th calendar day.
+    static func allowedDateRange(
+        relativeTo reference: Date = Date(),
+        calendar: Calendar = .current
+    ) -> ClosedRange<Date> {
+        let start = calendar.startOfDay(for: reference)
+        let eighthDayStart = calendar.date(byAdding: .day, value: 8, to: start) ?? start
+        let end = eighthDayStart.addingTimeInterval(-1)
+        return start...max(start, end)
+    }
+
+    static func isDateAllowed(
+        _ candidate: Date,
+        relativeTo reference: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        let start = calendar.startOfDay(for: reference)
+        let seventhDayStart = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+        let candidateDay = calendar.startOfDay(for: candidate)
+        return candidateDay >= start && candidateDay <= seventhDayStart
+    }
+
+    static func clampedDate(
+        _ candidate: Date,
+        relativeTo reference: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Date {
+        let range = allowedDateRange(relativeTo: reference, calendar: calendar)
+        if candidate < range.lowerBound { return range.lowerBound }
+        if candidate > range.upperBound { return range.upperBound }
+        return candidate
+    }
 
     var dateText: String { Self.format(date, "EEE, d MMM yyyy") }
     var timeText: String { Self.format(date, "h:mm a") }
@@ -349,11 +385,13 @@ struct TripPlan {
 
     private static func nextSaturdayAtTen() -> Date {
         let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
+        let now = Date()
+        let start = cal.startOfDay(for: now)
         let weekday = cal.component(.weekday, from: start) // 1 = Sunday … 7 = Saturday
         let delta = (7 - weekday + 7) % 7
         let add = delta == 0 ? 7 : delta
         let saturday = cal.date(byAdding: .day, value: add, to: start) ?? start
-        return cal.date(bySettingHour: 10, minute: 0, second: 0, of: saturday) ?? saturday
+        let target = cal.date(bySettingHour: 10, minute: 0, second: 0, of: saturday) ?? saturday
+        return clampedDate(target, relativeTo: now, calendar: cal)
     }
 }
