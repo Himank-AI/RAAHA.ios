@@ -44,6 +44,7 @@ struct ExploreView: View {
     @ViewBuilder
     private func exploreBody(vm: ExploreViewModel) -> some View {
         @Bindable var vm = vm
+        let locationService = dependencies.locationService
         VStack(spacing: 0) {
             header(vm: vm)
 
@@ -53,6 +54,7 @@ struct ExploreView: View {
                     case .places:
                         PlacesContent(
                             vm: vm,
+                            locationService: locationService,
                             selectedPlace: $selectedPlace,
                             selectedEvent: $selectedEvent,
                             showAllNearby: $showAllNearby
@@ -233,12 +235,27 @@ struct ExploreView: View {
 
 private struct PlacesContent: View {
     let vm: ExploreViewModel
+    let locationService: LocationProviding
     @Binding var selectedPlace: ExplorePlace?
     @Binding var selectedEvent: EventModel?
     @Binding var showAllNearby: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // ── Location Permission / Boundary Banners ──
+            if locationService.authorizationStatus == .denied || locationService.authorizationStatus == .restricted {
+                LocationDeniedBanner()
+                    .padding(.horizontal, 16)
+                    .padding(.top, 2)
+            } else if locationService.authorizationStatus == .authorized && !locationService.isInsideChennai {
+                OutsideChennaiBanner(exploreAction: {
+                    vm.selectedLocality = nil
+                    vm.setFilter(.all)
+                })
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+            }
+
             // ── Category filters ──
             categoryFilterChips
 

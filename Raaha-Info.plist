@@ -7,5 +7,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>RAAHA uses your location to show nearby places, calculate distances, and plan journeys within Chennai.</string>
 </dict>
 </plist>

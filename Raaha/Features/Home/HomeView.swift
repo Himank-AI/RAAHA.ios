@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 // MARK: - HomeView
 
@@ -6,10 +7,13 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppRouter.self) private var router
     @Environment(LaunchTransitionManager.self) private var launch
+    @Environment(AppDependencies.self) private var dependencies
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var from: String = "Current Location"
     @State private var to: String   = "Phoenix Mall, Velachery"
+    @State private var fromCoordinate: CLLocationCoordinate2D?
+    @State private var toCoordinate: CLLocationCoordinate2D?
 
     // Sheet states
     @State private var editingFrom = false
@@ -47,10 +51,19 @@ struct HomeView: View {
                 title: "Choose Origin",
                 prompt: "Search locality or station…",
                 current: from,
-                suggestions: LocationSuggestions.origins
-            ) { chosen in
-                from = chosen
-            }
+                suggestions: LocationSuggestions.origins,
+                onSelect: { chosen in
+                    from = chosen
+                    if chosen != "Current Location" {
+                        fromCoordinate = nil
+                    }
+                },
+                onCurrentLocation: { [locationService = dependencies.locationService] in
+                    await handleCurrentLocationSelection(locationService: locationService) { coordinate in
+                        fromCoordinate = coordinate
+                    }
+                }
+            )
         }
         // Destination picker sheet
         .sheet(isPresented: $editingTo) {
@@ -58,10 +71,14 @@ struct HomeView: View {
                 title: "Choose Destination",
                 prompt: "Search Chennai destination…",
                 current: to,
-                suggestions: LocationSuggestions.destinations
-            ) { chosen in
-                to = chosen
-            }
+                suggestions: LocationSuggestions.destinations,
+                onSelect: { chosen in
+                    to = chosen
+                    if chosen != "Current Location" {
+                        toCoordinate = nil
+                    }
+                }
+            )
         }
         .onAppear { launch.revealContent() }
         .onChange(of: launch.handoffStarted) { _, _ in
@@ -183,6 +200,9 @@ struct HomeView: View {
                             let temp = from
                             from = to
                             to = temp
+                            let tempCoord = fromCoordinate
+                            fromCoordinate = toCoordinate
+                            toCoordinate = tempCoord
                         }
                     } label: {
                         SwapLocationButton(rotation: swapRotation)
@@ -221,7 +241,12 @@ struct HomeView: View {
 
             // Start Journey Call-To-Action Button
             Button {
-                router.planJourney(from: from, to: to)
+                router.planJourney(
+                    from: from,
+                    to: to,
+                    fromCoordinate: fromCoordinate,
+                    toCoordinate: toCoordinate
+                )
             } label: {
                 Text("Find Best Routes")
                     .font(.raahaHeadline)
@@ -266,6 +291,25 @@ struct HomeView: View {
     private var smartRouteCard: some View {
         SmartRoutePlannerCard()
     }
+
+    // MARK: - Current Location Handler
+
+    private func handleCurrentLocationSelection(
+        locationService: LocationProviding,
+        onCoordinateResolved: @escaping (CLLocationCoordinate2D) -> Void
+    ) async {
+        do {
+            let location = try await locationService.requestCurrentLocation()
+            onCoordinateResolved(location.coordinate)
+        } catch AppError.locationDenied {
+            // LocationDeniedBanner will be shown in ExploreView; here we just don't set coordinate
+            // The string "Current Location" stays as the label
+        } catch AppError.locationUnavailable {
+            // Could show an error banner; for now, fail silently and keep string label
+        } catch {
+            // Unexpected error; fail silently
+        }
+    }
 }
 
 // MARK: - LocationPickerSheet
@@ -276,6 +320,7 @@ struct LocationPickerSheet: View {
     let current: String
     let suggestions: [String]
     let onSelect: (String) -> Void
+    var onCurrentLocation: (() async -> Void)? = nil
 
     @State private var query = ""
     @Environment(\.dismiss) private var dismiss
@@ -329,7 +374,10 @@ struct LocationPickerSheet: View {
 
                 // Current location shortcut
                 Button {
-                    commit("Current Location")
+                    Task {
+                        await onCurrentLocation?()
+                        commit("Current Location")
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "location.fill")

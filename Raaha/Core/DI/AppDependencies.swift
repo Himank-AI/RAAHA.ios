@@ -4,9 +4,8 @@ import Observation
 /// Identifies how a dependency graph was constructed so production paths never
 /// silently fall back to mocks without explicit instrumentation.
 enum DependencyProfile: Equatable, Sendable {
-    /// Phase 1 baseline: protocols are wired through `AppDependencies.makeLive`,
-    /// using offline adapters only for modules whose live integrations belong to Phases 2–9.
-    case livePhase1Baseline
+    /// Phase 2 baseline: CoreLocation integration live; remaining phases use offline adapters.
+    case livePhase2Baseline
     /// Explicit preview/test container using offline mock implementations.
     case preview
 }
@@ -49,14 +48,14 @@ final class AppDependencies {
     static let live: AppDependencies = makeLive()
 
     /// Explicit production bootstrap factory.
-    /// During Phase 1 (prior to Phases 2, 3, 6, 7, and 9), offline baseline adapters
-    /// are wired explicitly here rather than via silent parameter defaults.
+    /// Phase 2: CoreLocation is live; Places, Directions, Weather use offline adapters
+    /// until their respective integration phases.
     static func makeLive(config: AppConfig = .current) -> AppDependencies {
         AppDependencies(
-            profile: .livePhase1Baseline,
+            profile: .livePhase2Baseline,
             config: config,
             httpClient: URLSessionHTTPClient(),
-            locationService: MockLocationService(),
+            locationService: LocationService(),
             placesRepository: MockPlacesRepository(),
             directionsService: MockDirectionsService(),
             weatherService: MockWeatherService(),
