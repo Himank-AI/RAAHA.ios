@@ -5,6 +5,8 @@ import SwiftUI
 struct ArrivedView: View {
     var body: some View {
         JourneyArrivalView()
+            // Safe to call twice: ends the Live Activity if the journey screen didn't already.
+            .onAppear { JourneyLiveActivityController.shared.finishArrived() }
     }
 }
 

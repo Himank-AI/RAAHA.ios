@@ -39,6 +39,11 @@ struct NavigationSheetView: View {
         .safeAreaInset(edge: .top) {
             topMapOverlay
         }
+        // Dynamic Island / Lock Screen Live Activity mirrors this sheet while the journey is live.
+        .onAppear { JourneyLiveActivityController.shared.start(with: viewModel) }
+        .onChange(of: viewModel.legs) { JourneyLiveActivityController.shared.update(with: viewModel) }
+        .onChange(of: viewModel.currentIndex) { JourneyLiveActivityController.shared.update(with: viewModel) }
+        .onChange(of: viewModel.isJourneyCompleted) { JourneyLiveActivityController.shared.update(with: viewModel) }
     }
 
     // MARK: - Top Map Overlay
