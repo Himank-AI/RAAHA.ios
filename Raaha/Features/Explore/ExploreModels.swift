@@ -10,6 +10,19 @@ enum BusinessStatus: String, Hashable, Sendable {
     case closedPermanently = "CLOSED_PERMANENTLY"
 }
 
+enum ExplorePlaceSource: String, Hashable, Sendable {
+    case curatedMock
+    case mapKit
+    case googlePlaces
+}
+
+struct PlacePhotoAttribution: Hashable, Sendable {
+    let displayName: String
+    let authorURL: URL?
+    let googleMapsPhotoURL: URL?
+    let flagContentURL: URL?
+}
+
 // MARK: - Domain Model
 
 /// Unified place model representing a Chennai destination, restaurant, or landmark.
@@ -34,6 +47,9 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
     let photoURL: URL?
     let photoReference: String?
     let tags: [String]
+    let source: ExplorePlaceSource
+    let googleMapsURL: URL?
+    let photoAttribution: PlacePhotoAttribution?
 
     init(
         id: String = UUID().uuidString,
@@ -54,7 +70,10 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         localAssetImageName: String? = nil,
         photoURL: URL? = nil,
         photoReference: String? = nil,
-        tags: [String] = []
+        tags: [String] = [],
+        source: ExplorePlaceSource = .curatedMock,
+        googleMapsURL: URL? = nil,
+        photoAttribution: PlacePhotoAttribution? = nil
     ) {
         self.id = id
         self.name = name
@@ -75,6 +94,9 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         self.photoURL = photoURL
         self.photoReference = photoReference
         self.tags = tags
+        self.source = source
+        self.googleMapsURL = googleMapsURL
+        self.photoAttribution = photoAttribution
     }
 
     /// Convenience initializer from an MKMapItem for backwards compatibility and MapItem testing.
@@ -98,6 +120,9 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         self.photoURL = nil
         self.photoReference = nil
         self.tags = []
+        self.source = .mapKit
+        self.googleMapsURL = nil
+        self.photoAttribution = nil
 
         if #available(iOS 26.0, *) {
             let location = mapItem.location
@@ -181,9 +206,19 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
             .joined(separator: ", ")
     }
 
-    /// Verified Chennai location.
+    /// Verified Chennai location (first-party / mock / MapKit coordinate check).
     var isValidChennaiLocation: Bool {
         ChennaiServiceArea.shared.validate(coordinate: coordinate)
+    }
+
+    /// Approval check for Explore display without running point-in-polygon on Google Places coordinates.
+    var isApprovedForChennaiExplore: Bool {
+        switch source {
+        case .curatedMock, .mapKit:
+            return isValidChennaiLocation
+        case .googlePlaces:
+            return true
+        }
     }
 
     // MARK: Hashable & Equatable
@@ -311,6 +346,9 @@ enum PlacesLoadState: Equatable {
                     && lhs.photoReference == rhs.photoReference
                     && lhs.localAssetImageName == rhs.localAssetImageName
                     && lhs.tags == rhs.tags
+                    && lhs.source == rhs.source
+                    && lhs.googleMapsURL == rhs.googleMapsURL
+                    && lhs.photoAttribution == rhs.photoAttribution
             }
         default: return false
         }

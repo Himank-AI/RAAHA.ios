@@ -226,4 +226,112 @@ public struct ChennaiServiceArea: Sendable {
     func revalidate(cachedPlaces: [ExplorePlace]) -> [ExplorePlace] {
         filterPlaces(cachedPlaces)
     }
+
+    // MARK: - First-Party Geodesic Safe Nearby Radius
+
+    private static let earthRadiusMeters: Double = 6_371_008.8
+    private static let radiusSafetyMarginMeters: Double = 100.0
+    private static let minimumViableNearbyRadiusMeters: Double = 100.0
+    private static let maximumNearbyRadiusMeters: Double = 8_000.0
+
+    /// Spherical Haversine distance in meters between two WGS-84 coordinates.
+    public static func haversineDistanceMeters(
+        from a: CLLocationCoordinate2D,
+        to b: CLLocationCoordinate2D
+    ) -> CLLocationDistance {
+        let dLat = (b.latitude - a.latitude) * .pi / 180.0
+        let dLon = (b.longitude - a.longitude) * .pi / 180.0
+        let lat1 = a.latitude * .pi / 180.0
+        let lat2 = b.latitude * .pi / 180.0
+        let sinHalfLat = sin(dLat / 2.0)
+        let sinHalfLon = sin(dLon / 2.0)
+        let h = sinHalfLat * sinHalfLat + cos(lat1) * cos(lat2) * sinHalfLon * sinHalfLon
+        let clamped = min(1.0, max(0.0, h))
+        return 2.0 * earthRadiusMeters * asin(sqrt(clamped))
+    }
+
+    /// Computes a conservative safe Nearby circle radius around a **first-party** anchor coordinate
+    /// measured against the canonical 17 linear `(latitude, longitude)` edges used by `contains(coordinate:)`
+    /// and the CMA bounding parallels/meridians, subtracting a `100 m` safety margin with zero minimum floor.
+    ///
+    /// - Returns: Clamped safe radius (`>= 100 m`), or `nil` if `anchor` is outside the polygon or
+    ///   within `100 m` of any boundary edge (caller must skip the Nearby request without moving `anchor`).
+    public func safeNearbyRadiusMeters(
+        from anchor: CLLocationCoordinate2D,
+        requestedRadius: CLLocationDistance = 5_000
+    ) -> CLLocationDistance? {
+        guard contains(coordinate: anchor) else {
+            return nil
+        }
+
+        let dSouth = Self.haversineDistanceMeters(
+            from: anchor,
+            to: CLLocationCoordinate2D(latitude: boundingBox.minLat, longitude: anchor.longitude)
+        )
+        let dNorth = Self.haversineDistanceMeters(
+            from: anchor,
+            to: CLLocationCoordinate2D(latitude: boundingBox.maxLat, longitude: anchor.longitude)
+        )
+        let latRad = anchor.latitude * .pi / 180.0
+        let dWest = Self.earthRadiusMeters * abs(asin(cos(latRad) * sin((anchor.longitude - boundingBox.minLon) * .pi / 180.0)))
+        let dEast = Self.earthRadiusMeters * abs(asin(cos(latRad) * sin((boundingBox.maxLon - anchor.longitude) * .pi / 180.0)))
+
+        var minClearance = min(dSouth, dNorth, dWest, dEast)
+        let count = polygon.count
+        for i in 0..<count {
+            let a = polygon[i]
+            let b = polygon[(i + 1) % count]
+            let segDistance = Self.geodesicDistanceMeters(from: anchor, toLinearSegmentFrom: a, to: b)
+            if segDistance < minClearance {
+                minClearance = segDistance
+            }
+        }
+
+        let available = max(0.0, minClearance - Self.radiusSafetyMarginMeters)
+        let capped = floor(min(max(0.0, requestedRadius), Self.maximumNearbyRadiusMeters, available))
+        guard capped.isFinite, capped >= Self.minimumViableNearbyRadiusMeters else {
+            return nil
+        }
+        return capped
+    }
+
+    private static func geodesicDistanceMeters(
+        from anchor: CLLocationCoordinate2D,
+        toLinearSegmentFrom a: CLLocationCoordinate2D,
+        to b: CLLocationCoordinate2D
+    ) -> CLLocationDistance {
+        func distance(at t: Double) -> Double {
+            let point = CLLocationCoordinate2D(
+                latitude: a.latitude + (b.latitude - a.latitude) * t,
+                longitude: a.longitude + (b.longitude - a.longitude) * t
+            )
+            return haversineDistanceMeters(from: anchor, to: point)
+        }
+
+        var lo = 0.0
+        var hi = 1.0
+        let invPhi = (sqrt(5.0) - 1.0) / 2.0
+        var x1 = hi - invPhi * (hi - lo)
+        var x2 = lo + invPhi * (hi - lo)
+        var f1 = distance(at: x1)
+        var f2 = distance(at: x2)
+
+        for _ in 0..<42 {
+            if f1 < f2 {
+                hi = x2
+                x2 = x1
+                f2 = f1
+                x1 = hi - invPhi * (hi - lo)
+                f1 = distance(at: x1)
+            } else {
+                lo = x1
+                x1 = x2
+                f1 = f2
+                x2 = lo + invPhi * (hi - lo)
+                f2 = distance(at: x2)
+            }
+        }
+
+        return min(distance(at: 0.0), distance(at: 1.0), distance(at: (lo + hi) * 0.5))
+    }
 }

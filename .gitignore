@@ -14,3 +14,10 @@ DerivedData/
 
 ## macOS
 .DS_Store
+
+## Local Environment & Config Secrets
+Config/Secrets.xcconfig
+.env
+.env.*
+supabase/.env
+supabase/.env.*

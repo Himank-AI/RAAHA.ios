@@ -4,8 +4,9 @@ import Observation
 /// Identifies how a dependency graph was constructed so production paths never
 /// silently fall back to mocks without explicit instrumentation.
 enum DependencyProfile: Equatable, Sendable {
-    /// Phase 2 baseline: CoreLocation integration live; remaining phases use offline adapters.
-    case livePhase2Baseline
+    /// Phase 3 baseline: CoreLocation and Google Places Explore (Nearby, Details, Photos) live;
+    /// Directions, Weather, and Trips persistence use offline adapters until their phases.
+    case livePhase3Baseline
     /// Explicit preview/test container using offline mock implementations.
     case preview
 }
@@ -21,6 +22,7 @@ final class AppDependencies {
     let httpClient: HTTPClientProtocol
     let locationService: LocationProviding
     let placesRepository: PlacesRepository
+    let placesPhotoLoader: PlacesPhotoLoading
     let directionsService: DirectionsProviding
     let weatherService: WeatherProviding
     let tripsRepository: TripsRepository
@@ -31,6 +33,7 @@ final class AppDependencies {
         httpClient: HTTPClientProtocol,
         locationService: LocationProviding,
         placesRepository: PlacesRepository,
+        placesPhotoLoader: PlacesPhotoLoading,
         directionsService: DirectionsProviding,
         weatherService: WeatherProviding,
         tripsRepository: TripsRepository
@@ -40,6 +43,7 @@ final class AppDependencies {
         self.httpClient = httpClient
         self.locationService = locationService
         self.placesRepository = placesRepository
+        self.placesPhotoLoader = placesPhotoLoader
         self.directionsService = directionsService
         self.weatherService = weatherService
         self.tripsRepository = tripsRepository
@@ -48,15 +52,37 @@ final class AppDependencies {
     static let live: AppDependencies = makeLive()
 
     /// Explicit production bootstrap factory.
-    /// Phase 2: CoreLocation is live; Places, Directions, Weather use offline adapters
-    /// until their respective integration phases.
+    /// Phase 3: CoreLocation and Google Places Explore (via Supabase `places-proxy`) are live;
+    /// Directions, Weather, and Trips use offline adapters until their respective phases.
     static func makeLive(config: AppConfig = .current) -> AppDependencies {
-        AppDependencies(
-            profile: .livePhase2Baseline,
+        let httpClient = URLSessionHTTPClient()
+        let proxyClient = SupabasePlacesProxyClient(
             config: config,
-            httpClient: URLSessionHTTPClient(),
+            httpClient: httpClient
+        )
+        let photoLoader = PlacesPhotoLoader(
+            proxyClient: SupabasePlacesProxyClient(
+                config: config,
+                httpClient: PlacesPhotoLoader.makeEphemeralHTTPClient()
+            )
+        )
+
+        #if DEBUG
+        let useMockPlaces = ProcessInfo.processInfo.arguments.contains("-RAAHAUseMockPlaces")
+        let placesRepository: PlacesRepository = useMockPlaces
+            ? MockPlacesRepository()
+            : GooglePlacesRepository(proxyClient: proxyClient)
+        #else
+        let placesRepository: PlacesRepository = GooglePlacesRepository(proxyClient: proxyClient)
+        #endif
+
+        return AppDependencies(
+            profile: .livePhase3Baseline,
+            config: config,
+            httpClient: httpClient,
             locationService: LocationService(),
-            placesRepository: MockPlacesRepository(),
+            placesRepository: placesRepository,
+            placesPhotoLoader: photoLoader,
             directionsService: MockDirectionsService(),
             weatherService: MockWeatherService(),
             tripsRepository: LocalTripsRepository()
@@ -66,6 +92,7 @@ final class AppDependencies {
     static func preview(
         locationService: LocationProviding? = nil,
         placesRepository: PlacesRepository = MockPlacesRepository(),
+        placesPhotoLoader: PlacesPhotoLoading = NoOpPlacesPhotoLoader(),
         directionsService: DirectionsProviding = MockDirectionsService(),
         weatherService: WeatherProviding = MockWeatherService(),
         tripsRepository: TripsRepository = LocalTripsRepository()
@@ -76,6 +103,7 @@ final class AppDependencies {
             httpClient: URLSessionHTTPClient(),
             locationService: locationService ?? MockLocationService(),
             placesRepository: placesRepository,
+            placesPhotoLoader: placesPhotoLoader,
             directionsService: directionsService,
             weatherService: weatherService,
             tripsRepository: tripsRepository

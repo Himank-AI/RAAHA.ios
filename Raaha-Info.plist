@@ -9,5 +9,11 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>RAAHA uses your location to show nearby places, calculate distances, and plan journeys within Chennai.</string>
+	<key>RAAHA_SUPABASE_URL</key>
+	<string>$(RAAHA_SUPABASE_URL)</string>
+	<key>RAAHA_SUPABASE_ANON_KEY</key>
+	<string>$(RAAHA_SUPABASE_ANON_KEY)</string>
+	<key>RAAHA_PLACES_PROXY_FUNCTION</key>
+	<string>$(RAAHA_PLACES_PROXY_FUNCTION)</string>
 </dict>
 </plist>

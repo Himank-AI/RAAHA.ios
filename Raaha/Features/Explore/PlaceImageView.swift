@@ -32,23 +32,39 @@ enum PlaceImageStyle {
     }
 }
 
-// MARK: - Pure SwiftUI Offline Place Image View
+// MARK: - Place Image View (Uncached Proxy Hero Support + Offline Asset/Glyph Fallback)
 
-/// Zero-network, frontend-only SwiftUI place image component.
-/// Renders bundled assets from Assets.xcassets when available, or a polished RAAHA design system placeholder.
+/// Renders bundled assets from `Assets.xcassets`, streams uncached Google Places hero photos inside
+/// `PlaceDetailView` under Strategy P2, or displays a RAAHA category glyph placeholder.
 struct PlaceImageView: View {
     let place: ExplorePlace
     let style: PlaceImageStyle
+
+    @Environment(AppDependencies.self) private var dependencies: AppDependencies?
+    @State private var remoteImage: UIImage?
 
     init(place: ExplorePlace, style: PlaceImageStyle) {
         self.place = place
         self.style = style
     }
 
+    private var remoteHeroPhotoReference: String? {
+        guard case .hero = style,
+              place.source == .googlePlaces,
+              let ref = place.photoReference else {
+            return nil
+        }
+        return ref
+    }
+
     var body: some View {
         Group {
             if let assetName = place.localAssetImageName {
                 Image(assetName)
+                    .resizable()
+                    .scaledToFill()
+            } else if let remoteImage {
+                Image(uiImage: remoteImage)
                     .resizable()
                     .scaledToFill()
             } else {
@@ -58,6 +74,14 @@ struct PlaceImageView: View {
         .frame(width: style.width, height: style.height)
         .clipped()
         .modifier(PlaceImageClipModifier(style: style))
+        .task(id: remoteHeroPhotoReference) {
+            guard let ref = remoteHeroPhotoReference,
+                  let loader = dependencies?.placesPhotoLoader else {
+                remoteImage = nil
+                return
+            }
+            remoteImage = await loader.loadImage(photoReference: ref, maxWidthPx: 900)
+        }
     }
 
     @ViewBuilder

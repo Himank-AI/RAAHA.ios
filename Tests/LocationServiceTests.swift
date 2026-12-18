@@ -794,7 +794,7 @@ final class LocationServiceTests: XCTestCase {
     func testAppDependenciesMakeLiveWiresLocationService() async throws {
         let deps = AppDependencies.makeLive()
         XCTAssertTrue(deps.locationService is LocationService)
-        XCTAssertEqual(deps.profile, .livePhase2Baseline)
+        XCTAssertEqual(deps.profile, .livePhase3Baseline)
     }
 
     func testAppDependenciesPreviewAllowsMockInjection() async throws {
