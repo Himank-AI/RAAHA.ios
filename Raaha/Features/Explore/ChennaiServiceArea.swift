@@ -66,12 +66,24 @@ public struct ChennaiServiceArea: Sendable {
     /// Chennai metropolitan center (Anna Salai / Central)
     public let defaultCenter = CLLocationCoordinate2D(latitude: 13.0827, longitude: 80.2707)
 
-    /// Default search region centered on Chennai with appropriate span for discovery
+    /// Full Chennai Metropolitan Area search region. Covers every mapped locality
+    /// from Minjur/Ennore in the north to Tambaram/Kelambakkam in the south.
     public var defaultRegion: MKCoordinateRegion {
-        MKCoordinateRegion(
-            center: defaultCenter,
-            latitudinalMeters: 22_000,
-            longitudinalMeters: 22_000
+        let latPad = (boundingBox.maxLat - boundingBox.minLat) * 0.06
+        let lonPad = (boundingBox.maxLon - boundingBox.minLon) * 0.06
+        let minLat = boundingBox.minLat - latPad
+        let maxLat = boundingBox.maxLat + latPad
+        let minLon = boundingBox.minLon - lonPad
+        let maxLon = boundingBox.maxLon + lonPad
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(
+                latitude: (minLat + maxLat) / 2,
+                longitude: (minLon + maxLon) / 2
+            ),
+            span: MKCoordinateSpan(
+                latitudeDelta: max(maxLat - minLat, 0.08),
+                longitudeDelta: max(maxLon - minLon, 0.08)
+            )
         )
     }
 
@@ -83,13 +95,13 @@ public struct ChennaiServiceArea: Sendable {
         CLLocationCoordinate2D(latitude: 13.2600, longitude: 80.3350), // Ennore Port / North Coast
         CLLocationCoordinate2D(latitude: 13.2800, longitude: 80.2600), // Minjur North
         CLLocationCoordinate2D(latitude: 13.2300, longitude: 80.1500), // Sholavaram / Red Hills North
-        CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.1200), // Puzhal / Ambattur North
-        CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.0600), // Avadi / Pattabiram
-        CLLocationCoordinate2D(latitude: 13.0500, longitude: 80.0200), // Poonamallee West
-        CLLocationCoordinate2D(latitude: 12.9800, longitude: 80.0500), // Kundrathur
-        CLLocationCoordinate2D(latitude: 12.9200, longitude: 80.0700), // Tambaram West
-        CLLocationCoordinate2D(latitude: 12.8700, longitude: 80.0700), // Vandalur South-West
-        CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.1000), // Southern Boundary West
+        CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.1000), // Puzhal / Ambattur North
+        CLLocationCoordinate2D(latitude: 13.1400, longitude: 79.9900), // Avadi / Pattabiram West
+        CLLocationCoordinate2D(latitude: 13.0500, longitude: 79.9800), // Poonamallee West
+        CLLocationCoordinate2D(latitude: 12.9800, longitude: 79.9800), // Kundrathur West
+        CLLocationCoordinate2D(latitude: 12.9000, longitude: 79.9800), // Tambaram West
+        CLLocationCoordinate2D(latitude: 12.8500, longitude: 80.0200), // Vandalur South-West
+        CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.0800), // Southern Boundary West
         CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2200), // Kelambakkam / Siruseri border
         CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2600), // Muttukadu / Kovalam coast border
         CLLocationCoordinate2D(latitude: 12.9000, longitude: 80.2650), // Sholinganallur East Coast
@@ -119,25 +131,7 @@ public struct ChennaiServiceArea: Sendable {
 
     public init() {
         // Compute bounding box from polygon
-        let poly = [
-            CLLocationCoordinate2D(latitude: 13.2600, longitude: 80.3350),
-            CLLocationCoordinate2D(latitude: 13.2800, longitude: 80.2600),
-            CLLocationCoordinate2D(latitude: 13.2300, longitude: 80.1500),
-            CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.1200),
-            CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.0600),
-            CLLocationCoordinate2D(latitude: 13.0500, longitude: 80.0200),
-            CLLocationCoordinate2D(latitude: 12.9800, longitude: 80.0500),
-            CLLocationCoordinate2D(latitude: 12.9200, longitude: 80.0700),
-            CLLocationCoordinate2D(latitude: 12.8700, longitude: 80.0700),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.1000),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2200),
-            CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2600),
-            CLLocationCoordinate2D(latitude: 12.9000, longitude: 80.2650),
-            CLLocationCoordinate2D(latitude: 12.9900, longitude: 80.2750),
-            CLLocationCoordinate2D(latitude: 13.0600, longitude: 80.2900),
-            CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.3050),
-            CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.3150)
-        ]
+        let poly = polygon
 
         var minLat = Double.infinity
         var maxLat = -Double.infinity
@@ -163,7 +157,15 @@ public struct ChennaiServiceArea: Sendable {
             ChennaiLocality(name: "Velachery", latitude: 12.9759, longitude: 80.2212, tagline: "Phoenix Mall & Transit", symbol: "cart.fill"),
             ChennaiLocality(name: "San Thome", latitude: 13.0336, longitude: 80.2783, tagline: "Historic Basilica & Coast", symbol: "cross.fill"),
             ChennaiLocality(name: "Guindy", latitude: 13.0067, longitude: 80.2026, tagline: "National Park & Tech Hub", symbol: "leaf.fill"),
-            ChennaiLocality(name: "Nungambakkam", latitude: 13.0594, longitude: 80.2425, tagline: "Culture & Fine Dining", symbol: "fork.knife")
+            ChennaiLocality(name: "Nungambakkam", latitude: 13.0594, longitude: 80.2425, tagline: "Culture & Fine Dining", symbol: "fork.knife"),
+            ChennaiLocality(name: "Tambaram", latitude: 12.9249, longitude: 80.1000, tagline: "South Chennai rail hub", symbol: "tram.fill"),
+            ChennaiLocality(name: "Avadi", latitude: 13.1147, longitude: 80.0997, tagline: "West Chennai", symbol: "building.2.fill"),
+            ChennaiLocality(name: "Ambattur", latitude: 13.1143, longitude: 80.1548, tagline: "Industrial & residential", symbol: "building.fill"),
+            ChennaiLocality(name: "Porur", latitude: 13.0382, longitude: 80.1565, tagline: "West Chennai junction", symbol: "arrow.triangle.branch"),
+            ChennaiLocality(name: "Sholinganallur", latitude: 12.9010, longitude: 80.2279, tagline: "OMR IT corridor", symbol: "laptopcomputer"),
+            ChennaiLocality(name: "Thiruvanmiyur", latitude: 12.9830, longitude: 80.2594, tagline: "Coastal neighbourhood", symbol: "water.waves"),
+            ChennaiLocality(name: "Perambur", latitude: 13.1143, longitude: 80.2329, tagline: "North Chennai", symbol: "house.fill"),
+            ChennaiLocality(name: "Madhavaram", latitude: 13.1488, longitude: 80.2314, tagline: "North Chennai hub", symbol: "bus.fill")
         ]
     }
 

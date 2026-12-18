@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 // MARK: - HomeView
@@ -8,8 +9,9 @@ struct HomeView: View {
     @Environment(LaunchTransitionManager.self) private var launch
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var from: String = "Current Location"
-    @State private var to: String   = "Phoenix Mall, Velachery"
+    @State private var deviceLocation = DeviceLocation()
+    @State private var origin = JourneyPlace.unresolvedHere
+    @State private var destination = JourneyPlace.phoenixMall
 
     // Sheet states
     @State private var editingFrom = false
@@ -46,10 +48,11 @@ struct HomeView: View {
             LocationPickerSheet(
                 title: "Choose Origin",
                 prompt: "Search locality or station…",
-                current: from,
-                suggestions: LocationSuggestions.origins
+                current: origin,
+                suggestions: LocationSuggestions.origins,
+                deviceLocation: deviceLocation
             ) { chosen in
-                from = chosen
+                origin = chosen
             }
         }
         // Destination picker sheet
@@ -57,16 +60,82 @@ struct HomeView: View {
             LocationPickerSheet(
                 title: "Choose Destination",
                 prompt: "Search Chennai destination…",
-                current: to,
-                suggestions: LocationSuggestions.destinations
+                current: destination,
+                suggestions: LocationSuggestions.destinations,
+                deviceLocation: deviceLocation
             ) { chosen in
-                to = chosen
+                destination = chosen
             }
         }
         .onAppear { launch.revealContent() }
         .onChange(of: launch.handoffStarted) { _, _ in
             launch.revealContent()
         }
+        .task {
+            await loadPlaces()
+        }
+        .onChange(of: deviceLocation.resolved) { _, place in
+            applyGPS(place)
+        }
+        .onChange(of: deviceLocation.isLocating) { _, locating in
+            if locating {
+                if origin.isCurrentLocation, origin.coordinate == nil {
+                    origin = .locating
+                }
+                if destination.isCurrentLocation, destination.coordinate == nil {
+                    destination = .locating
+                }
+            } else if deviceLocation.resolved == nil {
+                if origin.title == JourneyPlace.locating.title {
+                    origin = .unresolvedHere
+                }
+                if destination.title == JourneyPlace.locating.title {
+                    destination = .unresolvedHere
+                }
+            }
+        }
+        .onChange(of: origin.title) { _, title in
+            if title != JourneyPlace.locating.title {
+                router.journeyFrom = title
+            }
+        }
+        .onChange(of: destination.title) { _, title in
+            if title != JourneyPlace.locating.title {
+                router.journeyTo = title
+            }
+        }
+    }
+
+    /// Asks the device for a GPS fix and resolves the default destination through MapKit.
+    private func loadPlaces() async {
+        deviceLocation.start()
+        let seed = JourneyPlace.phoenixMall.title
+        guard destination.title == seed, destination.coordinate == nil else { return }
+        guard let place = await PlaceLookup.search(naturalLanguage: seed, near: deviceLocation.coordinate) else { return }
+        guard destination.title == seed, destination.coordinate == nil else { return }
+        destination = place
+    }
+
+    private func applyGPS(_ place: JourneyPlace?) {
+        guard let place else { return }
+        if let coordinate = place.coordinate,
+           !ChennaiServiceArea.shared.contains(coordinate: coordinate) {
+            return
+        }
+        if origin.isCurrentLocation {
+            origin = place
+        }
+        if destination.isCurrentLocation {
+            destination = place
+        }
+    }
+
+    private var fromTitle: String {
+        origin.title == JourneyPlace.locating.title ? JourneyPlace.locating.title : origin.title
+    }
+
+    private var toTitle: String {
+        destination.title == JourneyPlace.locating.title ? JourneyPlace.locating.title : destination.title
     }
 
     // MARK: - Dynamic Greeting Header
@@ -156,10 +225,10 @@ struct HomeView: View {
                     Button {
                         editingFrom = true
                     } label: {
-                        fieldRow(label: "FROM", value: from)
+                        fieldRow(label: "FROM", value: fromTitle, locating: origin.isCurrentLocation && deviceLocation.isLocating)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("From: \(from). Tap to change origin.")
+                    .accessibilityLabel("From: \(fromTitle). Tap to change origin.")
                 }
 
                 // Middle connector & swap button
@@ -180,9 +249,9 @@ struct HomeView: View {
                     Button {
                         withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.72)) {
                             if !reduceMotion { swapRotation += 180 }
-                            let temp = from
-                            from = to
-                            to = temp
+                            let temp = origin
+                            origin = destination
+                            destination = temp
                         }
                     } label: {
                         SwapLocationButton(rotation: swapRotation)
@@ -212,22 +281,27 @@ struct HomeView: View {
                     Button {
                         editingTo = true
                     } label: {
-                        fieldRow(label: "TO", value: to)
+                        fieldRow(label: "TO", value: toTitle, locating: destination.isCurrentLocation && deviceLocation.isLocating)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("To: \(to). Tap to change destination.")
+                    .accessibilityLabel("To: \(toTitle). Tap to change destination.")
                 }
             }
 
             // Start Journey Call-To-Action Button
             Button {
-                router.planJourney(from: from, to: to)
+                router.planJourney(
+                    from: origin.title == JourneyPlace.locating.title ? JourneyPlace.unresolvedHere.title : origin.title,
+                    to: destination.title == JourneyPlace.locating.title ? JourneyPlace.unresolvedHere.title : destination.title,
+                    fromCoordinate: origin.coordinate,
+                    toCoordinate: destination.coordinate
+                )
             } label: {
                 Text("Find Best Routes")
                     .font(.raahaHeadline)
             }
             .buttonStyle(.pillLight)
-            .sensoryFeedback(.impact(weight: .medium), trigger: from)
+            .sensoryFeedback(.impact(weight: .medium), trigger: origin.title)
         }
         .padding(20)
         .background(
@@ -242,7 +316,7 @@ struct HomeView: View {
         .shadow(color: Theme.shadowTint.opacity(0.10), radius: 18, x: 0, y: 8)
     }
 
-    private func fieldRow(label: String, value: String) -> some View {
+    private func fieldRow(label: String, value: String, locating: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(.raahaCaption2)
@@ -251,9 +325,13 @@ struct HomeView: View {
             HStack {
                 Text(value)
                     .font(.raahaSubheadlineMedium)
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(locating ? Theme.textSecondary : Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
+                if locating {
+                    ProgressView()
+                        .controlSize(.small)
+                }
                 Spacer(minLength: 4)
             }
         }
@@ -273,22 +351,31 @@ struct HomeView: View {
 struct LocationPickerSheet: View {
     let title: String
     let prompt: String
-    let current: String
+    let current: JourneyPlace
     let suggestions: [String]
-    let onSelect: (String) -> Void
+    let deviceLocation: DeviceLocation
+    let onSelect: (JourneyPlace) -> Void
 
     @State private var query = ""
+    @State private var completer = ChennaiPlaceCompleter()
+    @State private var isResolving = false
+    @State private var awaitingGPS = false
+    @State private var message: String?
     @Environment(\.dismiss) private var dismiss
 
-    private var filtered: [String] {
-        if query.isEmpty { return suggestions }
-        return suggestions.filter { $0.localizedCaseInsensitiveContains(query) }
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredSuggestions: [String] {
+        let places = suggestions.filter { $0.localizedCaseInsensitiveCompare("Current Location") != .orderedSame }
+        if trimmedQuery.isEmpty { return places }
+        return places.filter { $0.localizedCaseInsensitiveContains(trimmedQuery) }
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Search bar
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(Theme.accentMuted)
@@ -297,14 +384,18 @@ struct LocationPickerSheet: View {
                               prompt: Text(prompt).foregroundStyle(Theme.textSecondary.opacity(0.75)))
                         .font(.raahaBody)
                         .foregroundStyle(Theme.textPrimary)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
                         .submitLabel(.search)
                         .onSubmit {
-                            if !query.isEmpty {
-                                commit(query)
-                            }
+                            guard !trimmedQuery.isEmpty else { return }
+                            Task { await resolveQuery(trimmedQuery) }
                         }
 
-                    if !query.isEmpty {
+                    if isResolving {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else if !query.isEmpty {
                         Button {
                             query = ""
                         } label: {
@@ -327,9 +418,8 @@ struct LocationPickerSheet: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
 
-                // Current location shortcut
                 Button {
-                    commit("Current Location")
+                    useCurrentLocation()
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "location.fill")
@@ -339,43 +429,68 @@ struct LocationPickerSheet: View {
                             Text("Use Current Location")
                                 .font(.raahaHeadline)
                                 .foregroundStyle(Theme.textPrimary)
-                            Text("Chennai Metropolitan Area")
+                            Text(currentLocationSubtitle)
                                 .font(.raahaCaption)
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()
+                        if awaitingGPS || deviceLocation.isLocating {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else if current.isCurrentLocation {
+                            Image(systemName: "checkmark")
+                                .font(.raahaCaption)
+                                .foregroundStyle(Theme.accent)
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 }
                 .buttonStyle(.plain)
 
+                if let message {
+                    Text(message)
+                        .font(.raahaCaption)
+                        .foregroundStyle(Theme.danger)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
+
                 HairlineDivider()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
 
-                // Suggestions List
-                List(filtered, id: \.self) { place in
-                    Button {
-                        commit(place)
-                    } label: {
-                        HStack(spacing: 12) {
-                            IconPin(size: 18)
-                                .foregroundStyle(Theme.accentMuted)
-                            Text(place)
-                                .font(.raahaSubheadlineMedium)
-                                .foregroundStyle(Theme.textPrimary)
-                            Spacer()
-                            if place == current {
-                                Image(systemName: "checkmark")
-                                    .font(.raahaCaption)
-                                    .foregroundStyle(Theme.accent)
+                List {
+                    if trimmedQuery.count >= 2, !completer.results.isEmpty {
+                        ForEach(Array(completer.results.enumerated()), id: \.offset) { _, completion in
+                            Button {
+                                Task { await resolve(completion) }
+                            } label: {
+                                suggestionRow(
+                                    title: completion.title,
+                                    subtitle: completion.subtitle,
+                                    selected: completion.title == current.title
+                                )
                             }
+                            .buttonStyle(.plain)
+                            .listRowBackground(Color.clear)
                         }
-                        .padding(.vertical, 6)
+                    } else {
+                        ForEach(filteredSuggestions, id: \.self) { place in
+                            Button {
+                                Task { await resolveQuery(place) }
+                            } label: {
+                                suggestionRow(
+                                    title: place,
+                                    subtitle: "Chennai",
+                                    selected: place == current.title
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .listRowBackground(Color.clear)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -389,11 +504,120 @@ struct LocationPickerSheet: View {
                         .foregroundStyle(Theme.accentMuted)
                 }
             }
+            .onAppear {
+                completer.update(query: query, near: deviceLocation.coordinate)
+            }
+            .onChange(of: query) { _, newValue in
+                message = nil
+                completer.update(query: newValue, near: deviceLocation.coordinate)
+            }
+            .onChange(of: deviceLocation.coordinate?.latitude) { _, _ in
+                completer.update(query: query, near: deviceLocation.coordinate)
+            }
+            .onChange(of: deviceLocation.resolved) { _, place in
+                guard awaitingGPS, let place else { return }
+                awaitingGPS = false
+                commit(place)
+            }
+            .onChange(of: deviceLocation.isOutsideServiceArea) { _, outside in
+                guard outside, awaitingGPS else { return }
+                awaitingGPS = false
+                message = "Your current location is outside Chennai. Search for a place in Chennai."
+            }
+            .onChange(of: deviceLocation.isDenied) { _, denied in
+                guard denied, awaitingGPS else { return }
+                awaitingGPS = false
+                message = "Location access is off. Turn it on in Settings to use your current location."
+            }
+            .onChange(of: deviceLocation.isLocating) { _, locating in
+                guard awaitingGPS, !locating, deviceLocation.resolved == nil, !deviceLocation.isDenied else { return }
+                awaitingGPS = false
+                message = "Couldn't find your location. Try again, or search for a place."
+            }
         }
     }
 
-    private func commit(_ value: String) {
-        onSelect(value)
+    private var currentLocationSubtitle: String {
+        if deviceLocation.isDenied {
+            return "Location access is off"
+        }
+        if deviceLocation.isOutsideServiceArea {
+            return "Outside Chennai — search for a place"
+        }
+        if let place = deviceLocation.resolved, place.title != JourneyPlace.unresolvedHere.title {
+            return place.title
+        }
+        if deviceLocation.isLocating || awaitingGPS {
+            return "Finding your location…"
+        }
+        return "Uses GPS, like Maps"
+    }
+
+    private func suggestionRow(title: String, subtitle: String, selected: Bool) -> some View {
+        HStack(spacing: 12) {
+            IconPin(size: 18)
+                .foregroundStyle(Theme.accentMuted)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.raahaSubheadlineMedium)
+                    .foregroundStyle(Theme.textPrimary)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.raahaCaption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            if selected {
+                Image(systemName: "checkmark")
+                    .font(.raahaCaption)
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func useCurrentLocation() {
+        message = nil
+        if deviceLocation.isOutsideServiceArea {
+            message = "Your current location is outside Chennai. Search for a place in Chennai."
+            return
+        }
+        if let place = deviceLocation.resolved {
+            commit(place)
+            return
+        }
+        awaitingGPS = true
+        deviceLocation.start()
+    }
+
+    private func resolve(_ completion: MKLocalSearchCompletion) async {
+        isResolving = true
+        defer { isResolving = false }
+        guard let place = await PlaceLookup.resolve(completion) else {
+            message = "That place is outside Chennai, or couldn't be found."
+            return
+        }
+        commit(place)
+    }
+
+    private func resolveQuery(_ text: String) async {
+        if text.localizedCaseInsensitiveCompare("Current Location") == .orderedSame {
+            useCurrentLocation()
+            return
+        }
+        isResolving = true
+        defer { isResolving = false }
+        guard let place = await PlaceLookup.search(naturalLanguage: text, near: deviceLocation.coordinate) else {
+            message = "No matching place inside Chennai."
+            return
+        }
+        commit(place)
+    }
+
+    private func commit(_ place: JourneyPlace) {
+        onSelect(place)
         dismiss()
     }
 }
@@ -413,7 +637,22 @@ enum LocationSuggestions {
         "Anna Nagar",
         "Tambaram",
         "Koyambedu CMBT",
-        "Velachery"
+            "Velachery",
+            "Tondiarpet",
+            "Perambur",
+            "Ambattur",
+            "Avadi",
+            "Poonamallee",
+            "Porur",
+            "Chromepet",
+            "Pallavaram",
+            "Sholinganallur",
+            "Thiruvanmiyur",
+            "Mylapore",
+            "Royapuram",
+            "Madhavaram",
+            "Red Hills",
+            "Ennore"
     ]
 
     static let destinations: [String] = [

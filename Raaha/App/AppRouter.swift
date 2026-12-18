@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import Observation
 
@@ -62,6 +63,8 @@ final class AppRouter {
     /// Active journey origin & destination shared across the planning flow.
     var journeyFrom: String = "Current Location"
     var journeyTo: String = "Phoenix Mall, Velachery"
+    var journeyFromCoordinate: CLLocationCoordinate2D?
+    var journeyToCoordinate: CLLocationCoordinate2D?
 
     /// Shared state for the Plan Ahead → Trip Preview → Trip Saved flow.
     var plan = TripPlan()
@@ -128,9 +131,16 @@ final class AppRouter {
     }
 
     /// Set endpoints then push routeOptions in one call.
-    func planJourney(from: String, to: String) {
+    func planJourney(
+        from: String,
+        to: String,
+        fromCoordinate: CLLocationCoordinate2D? = nil,
+        toCoordinate: CLLocationCoordinate2D? = nil
+    ) {
         journeyFrom = from
         journeyTo = to
+        journeyFromCoordinate = fromCoordinate
+        journeyToCoordinate = toCoordinate
         push(.routeOptions)
     }
 }
