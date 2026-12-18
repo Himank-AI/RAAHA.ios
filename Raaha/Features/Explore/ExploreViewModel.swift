@@ -30,6 +30,11 @@ final class ExploreViewModel {
 
     var isSearchActive: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    /// Live Google Text Search & Autocomplete remain disabled pending written policy clearance (B3).
+    var isSearchDeferredUnderB3: Bool {
+        placesRepository is GooglePlacesRepository
+    }
+
     init(
         placesRepository: PlacesRepository,
         locationService: LocationProviding
@@ -59,7 +64,12 @@ final class ExploreViewModel {
         activeFilter = filter
         loadNearby()
         if isSearchActive {
-            performSearch(query: query.trimmingCharacters(in: .whitespaces))
+            if isSearchDeferredUnderB3 {
+                searchTask?.cancel()
+                searchState = .error(GooglePlacesRepository.deferredSearchMessage)
+            } else {
+                performSearch(query: query.trimmingCharacters(in: .whitespaces))
+            }
         }
     }
 
@@ -121,20 +131,29 @@ final class ExploreViewModel {
 
         // B3 policy deferral: live Text Search / Autocomplete remain paused pending
         // written Google policy/legal clearance; surface the explicit notice without
-        // issuing debounced network calls or creating session tokens.
-        if placesRepository is GooglePlacesRepository {
+        // entering loading state or issuing network calls.
+        if isSearchDeferredUnderB3 {
             searchState = .error(GooglePlacesRepository.deferredSearchMessage)
         }
     }
 
     func submitSearch(_ q: String) {
+        searchTask?.cancel()
         let trimmed = q.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
-            searchTask?.cancel()
             searchState = .idle
             return
         }
+
+        if isSearchDeferredUnderB3 {
+            searchState = .error(GooglePlacesRepository.deferredSearchMessage)
+            return
+        }
         performSearch(query: trimmed)
+    }
+
+    func retrySearch() {
+        submitSearch(query)
     }
 
     func clearSearch() {
@@ -154,6 +173,10 @@ final class ExploreViewModel {
 
     private func performSearch(query: String) {
         searchTask?.cancel()
+        if isSearchDeferredUnderB3 {
+            searchState = .error(GooglePlacesRepository.deferredSearchMessage)
+            return
+        }
         searchTask = Task { [weak self] in
             await self?.searchAsync(query: query)
         }
@@ -163,6 +186,11 @@ final class ExploreViewModel {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             searchState = .idle
+            return
+        }
+
+        if isSearchDeferredUnderB3 {
+            searchState = .error(GooglePlacesRepository.deferredSearchMessage)
             return
         }
 

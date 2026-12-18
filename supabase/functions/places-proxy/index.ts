@@ -205,17 +205,71 @@ function normalizePlace(raw: GooglePlacePayload, includeDetailFields: boolean) {
   };
 }
 
-async function fetchUpstream(
-  url: string,
-  init: RequestInit,
-  timeoutMs: number,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+class UpstreamTimeoutError extends Error {
+  constructor() {
+    super("Upstream Places request timed out.");
+    this.name = "UpstreamTimeoutError";
+  }
+}
+
+class ClientAbortedError extends Error {
+  constructor() {
+    super("Client cancelled request.");
+    this.name = "ClientAbortedError";
+  }
+}
+
+async function cancelResponseBody(res: Response | null | undefined): Promise<void> {
+  if (!res?.body) return;
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    await res.body.cancel();
+  } catch {
+    // Ignore stream cancellation failures during cleanup.
+  }
+}
+
+/**
+ * Enforces a deadline across the entire upstream operation (headers + body/JSON/stream),
+ * while also propagating incoming client cancellation and cleaning up timers.
+ */
+async function withUpstreamTimeout<T>(
+  reqSignal: AbortSignal | undefined,
+  timeoutMs: number,
+  operation: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let timedOut = false;
+  let clientCancelled = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new UpstreamTimeoutError());
+  }, timeoutMs);
+
+  const onClientAbort = () => {
+    clientCancelled = true;
+    controller.abort(new ClientAbortedError());
+  };
+
+  if (reqSignal?.aborted) {
+    onClientAbort();
+  } else {
+    reqSignal?.addEventListener("abort", onClientAbort, { once: true });
+  }
+
+  try {
+    return await operation(controller.signal);
+  } catch (err) {
+    if (timedOut) {
+      throw new UpstreamTimeoutError();
+    }
+    if (clientCancelled) {
+      throw new ClientAbortedError();
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
+    reqSignal?.removeEventListener("abort", onClientAbort);
   }
 }
 
@@ -307,40 +361,54 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ? body.filter
         : "all";
 
-      const upstreamRes = await fetchUpstream(
-        `${GOOGLE_PLACES_ORIGIN}/v1/places:searchNearby`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": googleApiKey,
-            "X-Goog-FieldMask": NEARBY_FIELD_MASK,
-          },
-          body: JSON.stringify({
-            includedTypes: FILTER_TO_INCLUDED_TYPES[filterKey],
-            maxResultCount: 20,
-            rankPreference: "DISTANCE",
-            languageCode: "en",
-            locationRestriction: {
-              circle: {
-                center: anchor,
-                radius: safeRadius,
-              },
-            },
-          }),
-        },
+      const upstreamOutcome = await withUpstreamTimeout(
+        req.signal,
         UPSTREAM_JSON_TIMEOUT_MS,
+        async (signal) => {
+          const upstreamRes = await fetch(
+            `${GOOGLE_PLACES_ORIGIN}/v1/places:searchNearby`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": googleApiKey,
+                "X-Goog-FieldMask": NEARBY_FIELD_MASK,
+              },
+              body: JSON.stringify({
+                includedTypes: FILTER_TO_INCLUDED_TYPES[filterKey],
+                maxResultCount: 20,
+                rankPreference: "DISTANCE",
+                languageCode: "en",
+                locationRestriction: {
+                  circle: {
+                    center: anchor,
+                    radius: safeRadius,
+                  },
+                },
+              }),
+              signal,
+            },
+          );
+
+          if (upstreamRes.status === 429) {
+            await cancelResponseBody(upstreamRes);
+            return { kind: "error" as const, res: errorResponse("rate_limited", "Upstream Places quota exceeded.", 429, rateHeader) };
+          }
+          if (!upstreamRes.ok) {
+            await cancelResponseBody(upstreamRes);
+            return { kind: "error" as const, res: errorResponse("upstream_error", "Failed to load nearby places.", 502, rateHeader) };
+          }
+
+          const upstreamJson = (await upstreamRes.json()) as { places?: GooglePlacePayload[] };
+          return { kind: "ok" as const, upstreamJson };
+        },
       );
 
-      if (upstreamRes.status === 429) {
-        return errorResponse("rate_limited", "Upstream Places quota exceeded.", 429, rateHeader);
-      }
-      if (!upstreamRes.ok) {
-        return errorResponse("upstream_error", "Failed to load nearby places.", 502, rateHeader);
+      if (upstreamOutcome.kind === "error") {
+        return upstreamOutcome.res;
       }
 
-      const upstreamJson = (await upstreamRes.json()) as { places?: GooglePlacePayload[] };
-      const places = (upstreamJson.places ?? [])
+      const places = (upstreamOutcome.upstreamJson.places ?? [])
         .map((p) => normalizePlace(p, false))
         .filter((p): p is NonNullable<typeof p> => p !== null);
 
@@ -364,27 +432,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
       url.searchParams.set("languageCode", "en");
       url.searchParams.set("regionCode", "IN");
 
-      const upstreamRes = await fetchUpstream(
-        url.toString(),
-        {
-          method: "GET",
-          headers: {
-            "X-Goog-Api-Key": googleApiKey,
-            "X-Goog-FieldMask": DETAILS_FIELD_MASK,
-          },
-        },
+      const upstreamOutcome = await withUpstreamTimeout(
+        req.signal,
         UPSTREAM_JSON_TIMEOUT_MS,
+        async (signal) => {
+          const upstreamRes = await fetch(
+            url.toString(),
+            {
+              method: "GET",
+              headers: {
+                "X-Goog-Api-Key": googleApiKey,
+                "X-Goog-FieldMask": DETAILS_FIELD_MASK,
+              },
+              signal,
+            },
+          );
+
+          if (upstreamRes.status === 429) {
+            await cancelResponseBody(upstreamRes);
+            return { kind: "error" as const, res: errorResponse("rate_limited", "Upstream Places quota exceeded.", 429, rateHeader) };
+          }
+          if (!upstreamRes.ok) {
+            await cancelResponseBody(upstreamRes);
+            return { kind: "error" as const, res: errorResponse("upstream_error", "Failed to load place details.", 502, rateHeader) };
+          }
+
+          const rawPlace = (await upstreamRes.json()) as GooglePlacePayload;
+          return { kind: "ok" as const, rawPlace };
+        },
       );
 
-      if (upstreamRes.status === 429) {
-        return errorResponse("rate_limited", "Upstream Places quota exceeded.", 429, rateHeader);
-      }
-      if (!upstreamRes.ok) {
-        return errorResponse("upstream_error", "Failed to load place details.", 502, rateHeader);
+      if (upstreamOutcome.kind === "error") {
+        return upstreamOutcome.res;
       }
 
-      const rawPlace = (await upstreamRes.json()) as GooglePlacePayload;
-      const normalized = normalizePlace(rawPlace, true);
+      const normalized = normalizePlace(upstreamOutcome.rawPlace, true);
       if (!normalized) {
         return errorResponse("outside_service_area", "Place is outside the approved Chennai service area.", 422, rateHeader);
       }
@@ -411,106 +493,147 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : 900;
     const maxWidthPx = Math.min(1000, Math.max(100, rawWidth));
 
-    // Step 1: Request short-lived Google CDN URI with skipHttpRedirect=true and redirect="error"
-    // so the X-Goog-Api-Key header is never forwarded across any HTTP redirect.
+    // Timeout wraps the complete two-step upstream photo pipeline:
+    // 1. Resolve short-lived Google CDN URI with skipHttpRedirect=true & redirect="error"
+    //    so X-Goog-Api-Key is never forwarded across any redirect.
+    // 2. Fetch and stream image bytes from the validated Google CDN host without API key.
     const mediaMetaUrl = `${GOOGLE_PLACES_ORIGIN}/v1/${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`;
-    const metaRes = await fetchUpstream(
-      mediaMetaUrl,
-      {
-        method: "GET",
-        headers: { "X-Goog-Api-Key": googleApiKey },
-        redirect: "error",
-      },
+    const photoOutcome = await withUpstreamTimeout(
+      req.signal,
       UPSTREAM_PHOTO_TIMEOUT_MS,
-    );
+      async (signal) => {
+        const metaRes = await fetch(
+          mediaMetaUrl,
+          {
+            method: "GET",
+            headers: { "X-Goog-Api-Key": googleApiKey },
+            redirect: "error",
+            signal,
+          },
+        );
 
-    if (metaRes.status === 429) {
-      return errorResponse("rate_limited", "Upstream photo quota exceeded.", 429, rateHeader);
-    }
-    if (!metaRes.ok) {
-      return errorResponse("upstream_error", "Failed to resolve place photo.", 502, rateHeader);
-    }
-
-    const metaJson = (await metaRes.json()) as { photoUri?: string };
-    const validatedCdnUrl = typeof metaJson.photoUri === "string"
-      ? isAllowedGooglePhotoCDNUrl(metaJson.photoUri)
-      : null;
-    if (!validatedCdnUrl) {
-      return errorResponse("upstream_error", "Invalid upstream photo URI.", 502, rateHeader);
-    }
-
-    // Step 2: Fetch image bytes directly from validated Google CDN host without API key and rejecting redirects.
-    const upstreamPhoto = await fetchUpstream(
-      validatedCdnUrl.toString(),
-      {
-        method: "GET",
-        redirect: "error",
-      },
-      UPSTREAM_PHOTO_TIMEOUT_MS,
-    );
-
-    if (upstreamPhoto.status === 429) {
-      return errorResponse("rate_limited", "Upstream photo quota exceeded.", 429, rateHeader);
-    }
-    if (!upstreamPhoto.ok || !upstreamPhoto.body) {
-      return errorResponse("upstream_error", "Failed to load place photo.", 502, rateHeader);
-    }
-
-    const contentTypeHeader = (upstreamPhoto.headers.get("content-type") ?? "")
-      .split(";")[0]
-      .trim()
-      .toLowerCase();
-    if (!ALLOWED_IMAGE_MIMES.has(contentTypeHeader)) {
-      return errorResponse("upstream_error", "Invalid upstream image content type.", 502, rateHeader);
-    }
-
-    const headerLen = Number.parseInt(upstreamPhoto.headers.get("content-length") ?? "0", 10);
-    if (Number.isFinite(headerLen) && headerLen > MAX_PHOTO_BYTES) {
-      return errorResponse("payload_too_large", "Photo exceeds size limit.", 413, rateHeader);
-    }
-
-    const reader = upstreamPhoto.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let totalBytes = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        totalBytes += value.byteLength;
-        if (totalBytes > MAX_PHOTO_BYTES) {
-          await reader.cancel();
-          return errorResponse("payload_too_large", "Photo exceeds size limit.", 413, rateHeader);
+        if (metaRes.status === 429) {
+          await cancelResponseBody(metaRes);
+          return { kind: "error" as const, res: errorResponse("rate_limited", "Upstream photo quota exceeded.", 429, rateHeader) };
         }
-        chunks.push(value);
-      }
-    }
+        if (!metaRes.ok) {
+          await cancelResponseBody(metaRes);
+          return { kind: "error" as const, res: errorResponse("upstream_error", "Failed to resolve place photo.", 502, rateHeader) };
+        }
 
-    const combined = new Uint8Array(totalBytes);
-    let offset = 0;
-    for (const chunk of chunks) {
-      combined.set(chunk, offset);
-      offset += chunk.byteLength;
+        const metaJson = (await metaRes.json()) as { photoUri?: string };
+        const validatedCdnUrl = typeof metaJson.photoUri === "string"
+          ? isAllowedGooglePhotoCDNUrl(metaJson.photoUri)
+          : null;
+        if (!validatedCdnUrl) {
+          return { kind: "error" as const, res: errorResponse("upstream_error", "Invalid upstream photo URI.", 502, rateHeader) };
+        }
+
+        const upstreamPhoto = await fetch(
+          validatedCdnUrl.toString(),
+          {
+            method: "GET",
+            redirect: "error",
+            signal,
+          },
+        );
+
+        if (upstreamPhoto.status === 429) {
+          await cancelResponseBody(upstreamPhoto);
+          return { kind: "error" as const, res: errorResponse("rate_limited", "Upstream photo quota exceeded.", 429, rateHeader) };
+        }
+        if (!upstreamPhoto.ok || !upstreamPhoto.body) {
+          await cancelResponseBody(upstreamPhoto);
+          return { kind: "error" as const, res: errorResponse("upstream_error", "Failed to load place photo.", 502, rateHeader) };
+        }
+
+        const contentTypeHeader = (upstreamPhoto.headers.get("content-type") ?? "")
+          .split(";")[0]
+          .trim()
+          .toLowerCase();
+        if (!ALLOWED_IMAGE_MIMES.has(contentTypeHeader)) {
+          await cancelResponseBody(upstreamPhoto);
+          return { kind: "error" as const, res: errorResponse("upstream_error", "Invalid upstream image content type.", 502, rateHeader) };
+        }
+
+        const headerLen = Number.parseInt(upstreamPhoto.headers.get("content-length") ?? "0", 10);
+        if (Number.isFinite(headerLen) && headerLen > MAX_PHOTO_BYTES) {
+          await cancelResponseBody(upstreamPhoto);
+          return { kind: "error" as const, res: errorResponse("payload_too_large", "Photo exceeds size limit.", 413, rateHeader) };
+        }
+
+        const reader = upstreamPhoto.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let totalBytes = 0;
+        let streamCompleted = false;
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+              streamCompleted = true;
+              break;
+            }
+            if (value) {
+              totalBytes += value.byteLength;
+              if (totalBytes > MAX_PHOTO_BYTES) {
+                return { kind: "error" as const, res: errorResponse("payload_too_large", "Photo exceeds size limit.", 413, rateHeader) };
+              }
+              chunks.push(value);
+            }
+          }
+        } finally {
+          if (!streamCompleted) {
+            try {
+              await reader.cancel();
+            } catch {
+              // Ignore stream cancellation failures during cleanup.
+            }
+          }
+        }
+
+        const combined = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          combined.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+
+        return {
+          kind: "ok" as const,
+          combined,
+          contentTypeHeader,
+          totalBytes,
+        };
+      },
+    );
+
+    if (photoOutcome.kind === "error") {
+      return photoOutcome.res;
     }
 
     console.info(JSON.stringify({
       action: "photo",
       status: 200,
-      bytes: totalBytes,
+      bytes: photoOutcome.totalBytes,
       latencyMs: Date.now() - startedAt,
     }));
 
-    return new Response(combined, {
+    return new Response(photoOutcome.combined, {
       status: 200,
       headers: {
-        "Content-Type": contentTypeHeader,
-        "Content-Length": String(totalBytes),
+        "Content-Type": photoOutcome.contentTypeHeader,
+        "Content-Length": String(photoOutcome.totalBytes),
         ...NO_STORE_HEADERS,
         ...rateHeader,
       },
     });
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (err instanceof UpstreamTimeoutError || (err instanceof DOMException && err.name === "AbortError")) {
       return errorResponse("upstream_timeout", "Upstream Places request timed out.", 504, rateHeader);
+    }
+    if (err instanceof ClientAbortedError) {
+      return errorResponse("request_cancelled", "Request was cancelled by the client.", 499, rateHeader);
     }
     return errorResponse("upstream_error", "Unexpected proxy error.", 502, rateHeader);
   }

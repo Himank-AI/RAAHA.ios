@@ -209,24 +209,38 @@ final class ExploreViewModelTests: XCTestCase {
         XCTAssertEqual(vm.searchState, .idle)
     }
 
-    func testGooglePlacesRepositoryTypingAndSubmitSurfacePausedNoticeWithZeroProxyCalls() async throws {
+    func testGooglePlacesRepositoryTypingSubmitRetryAndSearchAsyncSurfacePausedNoticeWithZeroProxyCalls() async throws {
         let locationProvider = ExploreMockLocationProvider()
         let spyProxy = CountingProxySpy()
         let repo = GooglePlacesRepository(proxyClient: spyProxy)
         let vm = ExploreViewModel(placesRepository: repo, locationService: locationProvider)
+
+        XCTAssertTrue(vm.isSearchDeferredUnderB3)
 
         vm.query = "dosa"
         vm.onQueryChange("dosa")
         XCTAssertEqual(vm.searchState, .error(GooglePlacesRepository.deferredSearchMessage))
 
         vm.submitSearch("dosa")
-        try await Task.sleep(for: .milliseconds(40))
         XCTAssertEqual(vm.searchState, .error(GooglePlacesRepository.deferredSearchMessage))
+
+        vm.retrySearch()
+        XCTAssertEqual(vm.searchState, .error(GooglePlacesRepository.deferredSearchMessage))
+
+        await vm.searchAsync(query: "dosa")
+        XCTAssertEqual(vm.searchState, .error(GooglePlacesRepository.deferredSearchMessage))
+
+        // Changing category filter while search text is present refreshes Nearby
+        // while keeping search paused without entering loading.
+        vm.setFilter(.cafes)
+        XCTAssertEqual(vm.searchState, .error(GooglePlacesRepository.deferredSearchMessage))
+
+        try await Task.sleep(for: .milliseconds(40))
 
         let nearbyCount = await spyProxy.nearbyCount
         let detailsCount = await spyProxy.detailsCount
         let photoCount = await spyProxy.photoCount
-        XCTAssertEqual(nearbyCount, 0)
+        XCTAssertEqual(nearbyCount, 1, "Only setFilter(.cafes) Nearby refresh may touch the proxy")
         XCTAssertEqual(detailsCount, 0)
         XCTAssertEqual(photoCount, 0)
 

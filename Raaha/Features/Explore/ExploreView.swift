@@ -348,57 +348,73 @@ private struct PlacesContent: View {
 
     @ViewBuilder
     private var searchResults: some View {
-        switch vm.searchState {
-        case .loading:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Searching Chennai…")
-                    .font(.raahaCaption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.top, 4)
-                PlacesSkeletonView(count: 5)
+        if vm.isSearchDeferredUnderB3 {
+            if vm.isSearchActive {
+                ErrorBannerView(
+                    message: GooglePlacesRepository.deferredSearchMessage,
+                    symbol: "pause.circle.fill",
+                    tint: Theme.accent,
+                    retry: nil
+                )
             }
-
-        case .loaded(let places):
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("\(places.count) results in Chennai")
+        } else {
+            switch vm.searchState {
+            case .loading:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Searching Chennai…")
                         .font(.raahaCaption)
                         .foregroundStyle(Theme.textSecondary)
-                    Spacer()
-                    Label("Chennai Only", systemImage: "checkmark.shield.fill")
-                        .font(.raahaCaption2)
-                        .foregroundStyle(Theme.success)
+                        .padding(.top, 4)
+                    PlacesSkeletonView(count: 5)
                 }
-                ForEach(places) { place in
-                    RealNearbySpotRow(place: place) {
-                        if place.isApprovedForChennaiExplore {
-                            selectedPlace = place
-                        } else {
-                            vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
+
+            case .loaded(let places):
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("\(places.count) results in Chennai")
+                            .font(.raahaCaption)
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Label("Chennai Only", systemImage: "checkmark.shield.fill")
+                            .font(.raahaCaption2)
+                            .foregroundStyle(Theme.success)
+                    }
+                    ForEach(places) { place in
+                        RealNearbySpotRow(place: place) {
+                            if place.isApprovedForChennaiExplore {
+                                selectedPlace = place
+                            } else {
+                                vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
+                            }
                         }
                     }
+                    if places.contains(where: { $0.source == .googlePlaces }) {
+                        GoogleMapsAttributionBadge()
+                            .padding(.horizontal, 4)
+                            .padding(.top, 2)
+                    }
                 }
-                if places.contains(where: { $0.source == .googlePlaces }) {
-                    GoogleMapsAttributionBadge()
-                        .padding(.horizontal, 4)
-                        .padding(.top, 2)
+
+            case .empty:
+                ChennaiEmptyResultsView(
+                    query: vm.query,
+                    suggestions: ChennaiServiceArea.shared.emptySearchSuggestions
+                ) { suggestion in
+                    vm.query = suggestion
+                    vm.submitSearch(suggestion)
                 }
+
+            case .error(let msg):
+                ErrorBannerView(
+                    message: msg,
+                    symbol: "wifi.slash",
+                    tint: Theme.danger,
+                    retry: msg == GooglePlacesRepository.deferredSearchMessage ? nil : { vm.retrySearch() }
+                )
+
+            case .idle:
+                EmptyView()
             }
-
-        case .empty:
-            ChennaiEmptyResultsView(
-                query: vm.query,
-                suggestions: ChennaiServiceArea.shared.emptySearchSuggestions
-            ) { suggestion in
-                vm.query = suggestion
-                vm.submitSearch(suggestion)
-            }
-
-        case .error(let msg):
-            ErrorBannerView(message: msg) { vm.submitSearch(vm.query) }
-
-        case .idle:
-            EmptyView()
         }
     }
 }
@@ -834,21 +850,25 @@ private struct ChennaiEmptyResultsView: View {
 
 private struct ErrorBannerView: View {
     let message: String
-    let retry: () -> Void
+    var symbol: String = "wifi.slash"
+    var tint: Color = Theme.danger
+    let retry: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "wifi.slash")
-                .foregroundStyle(Theme.danger)
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(message)
                     .font(.raahaFootnote)
                     .foregroundStyle(Theme.textPrimary)
             }
             Spacer()
-            Button("Retry", action: retry)
-                .font(.raahaFootnoteSemibold)
-                .foregroundStyle(Theme.accent)
+            if let retry {
+                Button("Retry", action: retry)
+                    .font(.raahaFootnoteSemibold)
+                    .foregroundStyle(Theme.accent)
+            }
         }
         .padding(14)
         .navyCard(radius: 18)
