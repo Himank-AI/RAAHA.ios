@@ -7,9 +7,13 @@ import MapKit
 /// a visit card, and a neighbourhood map, then hands off to RAAHA directions.
 struct PlaceDetailView: View {
     let place: ExplorePlace
+    @Environment(AppDependencies.self) private var dependencies: AppDependencies?
     @Environment(AppRouter.self) private var router
     @Environment(\.openURL) private var openURL
     @State private var camera: MapCameraPosition
+    @State private var hydratedPlace: ExplorePlace?
+
+    private var activePlace: ExplorePlace { hydratedPlace ?? place }
 
     init(place: ExplorePlace) {
         self.place = place
@@ -42,6 +46,13 @@ struct PlaceDetailView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .task(id: place.id) {
+            guard place.source == .googlePlaces,
+                  let repo = dependencies?.placesRepository else { return }
+            if let fetched = try? await repo.placeDetails(id: place.id, sessionToken: nil) {
+                hydratedPlace = fetched
+            }
+        }
     }
 
     // MARK: - Hero
@@ -49,7 +60,7 @@ struct PlaceDetailView: View {
     private func hero(width: CGFloat) -> some View {
         let height: CGFloat = 360
         return ZStack(alignment: .bottomLeading) {
-            PlaceImageView(place: place, style: .hero(height: height))
+            PlaceImageView(place: activePlace, style: .hero(height: height))
                 .frame(width: width, height: height)
                 .clipped()
                 .allowsHitTesting(false)
@@ -69,12 +80,12 @@ struct PlaceDetailView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Label {
-                    Text(place.category.title)
+                    Text(activePlace.category.title)
                 } icon: {
-                    if place.symbolName == "icon_pin" {
+                    if activePlace.symbolName == "icon_pin" {
                         IconPin(size: 13)
                     } else {
-                        Image(systemName: place.symbolName)
+                        Image(systemName: activePlace.symbolName)
                     }
                 }
                     .font(.raahaFootnoteSemibold)
@@ -85,7 +96,7 @@ struct PlaceDetailView: View {
                     .background(Capsule().fill(Theme.surfaceElevated.opacity(0.90)))
                     .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
 
-                Text(place.name)
+                Text(activePlace.name)
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(2)
@@ -93,9 +104,9 @@ struct PlaceDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
 
-                if !place.locality.isEmpty {
+                if !activePlace.locality.isEmpty {
                     Label {
-                        Text(place.locality)
+                        Text(activePlace.locality)
                     } icon: {
                         IconPin(size: 14)
                     }
@@ -108,6 +119,36 @@ struct PlaceDetailView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
             .frame(width: width, alignment: .leading)
+
+            if activePlace.source == .googlePlaces,
+               let attribution = activePlace.photoAttribution,
+               !attribution.displayName.isEmpty {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Button {
+                            if let link = attribution.authorURL ?? attribution.googleMapsPhotoURL {
+                                openURL(link)
+                            }
+                        } label: {
+                            Text("Photo: \(attribution.displayName)")
+                                .font(.raahaCaption2)
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Theme.surfaceElevated.opacity(0.88)))
+                                .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Photo attribution: \(attribution.displayName)")
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .frame(width: width, height: height)
+            }
         }
         .frame(width: width, height: height)
         .clipShape(
@@ -153,7 +194,7 @@ struct PlaceDetailView: View {
             mapCard
 
             Button {
-                router.planJourney(from: "Current Location", to: place.name)
+                router.planJourney(from: "Current Location", to: activePlace.name)
             } label: {
                 Label("Get Directions via RAAHA", systemImage: "arrow.triangle.turn.up.right.circle.fill")
             }
@@ -171,26 +212,35 @@ struct PlaceDetailView: View {
                 .font(.raahaHeadline)
                 .foregroundStyle(Theme.textPrimary)
 
-            if let opening = place.openingStatus, !opening.isEmpty {
+            if let opening = activePlace.openingStatus, !opening.isEmpty {
                 DetailFactRow(
                     symbol: "clock.fill",
                     title: hoursHeadline,
                     value: opening,
-                    tint: place.isOpenNow == false ? Theme.danger : Theme.success
+                    tint: activePlace.isOpenNow == false ? Theme.danger : Theme.success
                 )
             }
 
-            if !place.displayAddress.isEmpty {
+            if !activePlace.weekdayHours.isEmpty {
+                DetailFactRow(
+                    symbol: "calendar.badge.clock",
+                    title: "Opening Hours",
+                    value: activePlace.weekdayHours.joined(separator: "\n"),
+                    tint: Theme.accentMuted
+                )
+            }
+
+            if !activePlace.displayAddress.isEmpty {
                 DetailFactRow(
                     symbol: "icon_pin",
                     title: "Address",
-                    value: place.displayAddress,
+                    value: activePlace.displayAddress,
                     tint: Theme.accentMuted,
                     usesAsset: true
                 )
             }
 
-            if place.shouldDisplayPhoneSection, let phone = place.phoneNumber {
+            if activePlace.shouldDisplayPhoneSection, let phone = activePlace.phoneNumber {
                 Button(action: dialPhone) {
                     DetailFactRow(
                         symbol: "phone.fill",
@@ -202,6 +252,68 @@ struct PlaceDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the Phone app to call this number")
+            }
+
+            if let website = activePlace.website {
+                Button {
+                    openURL(website)
+                } label: {
+                    DetailFactRow(
+                        symbol: "safari.fill",
+                        title: "Website",
+                        value: website.host ?? website.absoluteString,
+                        tint: Theme.accentMuted,
+                        showsChevron: true
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the website for this place in Safari")
+            }
+
+            if activePlace.source == .googlePlaces {
+                if let mapsURL = activePlace.googleMapsURL {
+                    Button {
+                        openURL(mapsURL)
+                    } label: {
+                        DetailFactRow(
+                            symbol: "map.fill",
+                            title: "Google Maps",
+                            value: "View place on Google Maps",
+                            tint: Theme.accentMuted,
+                            showsChevron: true
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if let photoURL = activePlace.photoAttribution?.googleMapsPhotoURL {
+                    Button {
+                        openURL(photoURL)
+                    } label: {
+                        DetailFactRow(
+                            symbol: "photo.on.rectangle.angled",
+                            title: "Source Photo",
+                            value: "View original photo on Google Maps",
+                            tint: Theme.accentMuted,
+                            showsChevron: true
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                HStack(spacing: 12) {
+                    GoogleMapsAttributionBadge()
+                    Spacer()
+                    if let flagURL = activePlace.photoAttribution?.flagContentURL {
+                        Button("Report photo") {
+                            openURL(flagURL)
+                        }
+                        .font(.raahaCaption2)
+                        .foregroundStyle(Theme.textSecondary)
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 2)
             }
         }
         .padding(18)
@@ -216,14 +328,14 @@ struct PlaceDetailView: View {
                     .font(.raahaHeadline)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 8)
-                Text(place.locality.isEmpty ? "Chennai" : place.locality)
+                Text(activePlace.locality.isEmpty ? "Chennai" : activePlace.locality)
                     .font(.raahaCaption)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
 
             Map(position: $camera, interactionModes: []) {
-                Annotation(place.name, coordinate: place.coordinate) {
+                Annotation(activePlace.name, coordinate: activePlace.coordinate) {
                     PlaceMapPin()
                 }
             }
@@ -235,7 +347,7 @@ struct PlaceDetailView: View {
                     .stroke(Theme.border, lineWidth: 1)
             )
             .disabled(true)
-            .accessibilityLabel("Map preview of \(place.name)")
+            .accessibilityLabel("Map preview of \(activePlace.name)")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -246,44 +358,44 @@ struct PlaceDetailView: View {
 
     private var stats: [PlaceStat] {
         var items: [PlaceStat] = []
-        if let rating = place.ratingText {
+        if let rating = activePlace.ratingText {
             let reviews = reviewText.map { "\($0) reviews" } ?? "Rating"
             items.append(PlaceStat(id: "rating", symbol: "star.fill", value: rating, caption: reviews, tint: Theme.warning))
         }
         if let distance = distanceValue {
             items.append(PlaceStat(id: "distance", symbol: "location.fill", value: distance, caption: "from you", tint: Theme.accentMuted))
         }
-        if let opening = place.openingStatus, !opening.isEmpty {
+        if let opening = activePlace.openingStatus, !opening.isEmpty {
             items.append(PlaceStat(
                 id: "hours",
                 symbol: "clock.fill",
                 value: hoursHeadline,
                 caption: hoursCaption,
-                tint: place.isOpenNow == false ? Theme.danger : Theme.success
+                tint: activePlace.isOpenNow == false ? Theme.danger : Theme.success
             ))
         }
         return items
     }
 
     private var hoursHeadline: String {
-        guard let status = place.openingStatus?.lowercased() else { return "Hours" }
+        guard let status = activePlace.openingStatus?.lowercased() else { return "Hours" }
         if status.contains("24") { return "All day" }
-        if place.isOpenNow == false { return "Closed" }
+        if activePlace.isOpenNow == false { return "Closed" }
         return "Open"
     }
 
     private var hoursCaption: String {
-        guard let status = place.openingStatus else { return "Hours" }
+        guard let status = activePlace.openingStatus else { return "Hours" }
         if status.lowercased().contains("24") { return "Open 24 hours" }
-        return place.isOpenNow == false ? "Check hours" : "Welcoming now"
+        return activePlace.isOpenNow == false ? "Check hours" : "Welcoming now"
     }
 
     private var distanceValue: String? {
-        place.distanceText?.replacingOccurrences(of: " away", with: "")
+        activePlace.distanceText?.replacingOccurrences(of: " away", with: "")
     }
 
     private var reviewText: String? {
-        guard let count = place.reviewCount, count > 0 else { return nil }
+        guard let count = activePlace.reviewCount, count > 0 else { return nil }
         if count >= 1000 {
             let compact = String(format: "%.1f", Double(count) / 1000)
             let trimmed = compact.hasSuffix(".0") ? String(compact.dropLast(2)) : compact
@@ -294,7 +406,7 @@ struct PlaceDetailView: View {
 
     private var displayTags: [String] {
         var seen = Set<String>()
-        return place.tags.compactMap { raw in
+        return activePlace.tags.compactMap { raw in
             let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !cleaned.isEmpty else { return nil }
             let titled = cleaned.capitalized
@@ -307,7 +419,7 @@ struct PlaceDetailView: View {
     }
 
     private func dialPhone() {
-        guard let dialable = place.dialablePhoneNumber,
+        guard let dialable = activePlace.dialablePhoneNumber,
               let url = URL(string: "tel:\(dialable)") else { return }
         openURL(url)
     }

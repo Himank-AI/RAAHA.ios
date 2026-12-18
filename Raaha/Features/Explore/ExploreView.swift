@@ -259,6 +259,13 @@ private struct PlacesContent: View {
             // ── Category filters ──
             categoryFilterChips
 
+            // ── Chennai Localities ──
+            ChennaiLocalitySelector(selected: vm.selectedLocality) { locality in
+                withAnimation(.snappy(duration: 0.22)) {
+                    vm.selectLocality(locality)
+                }
+            }
+
             // ── Search results (active search) ──
             if vm.isSearchActive {
                 searchResults
@@ -307,15 +314,22 @@ private struct PlacesContent: View {
             PlacesSkeletonView(count: 3)
 
         case .loaded(let places):
-            VStack(spacing: 8) {
-                ForEach(places.prefix(5)) { place in
+            let visiblePlaces = Array(places.prefix(5))
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(visiblePlaces) { place in
                     RealNearbySpotRow(place: place) {
-                        if place.isValidChennaiLocation {
+                        if place.isApprovedForChennaiExplore {
                             selectedPlace = place
                         } else {
                             vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
                         }
                     }
+                }
+
+                if visiblePlaces.contains(where: { $0.source == .googlePlaces }) {
+                    GoogleMapsAttributionBadge()
+                        .padding(.horizontal, 4)
+                        .padding(.top, 2)
                 }
             }
 
@@ -334,40 +348,6 @@ private struct PlacesContent: View {
 
     @ViewBuilder
     private var searchResults: some View {
-        // Autocomplete suggestions
-        if !vm.autocompleteSuggestions.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Chennai Suggestions")
-                    .font(.raahaCaption)
-                    .foregroundStyle(Theme.textSecondary)
-
-                ForEach(vm.autocompleteSuggestions.prefix(4), id: \.self) { suggestion in
-                    Button {
-                        vm.selectSuggestion(suggestion) { place in
-                            selectedPlace = place
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            IconPin(size: 18)
-                                .foregroundStyle(Theme.accentMuted)
-                            Text(suggestion)
-                                .font(.raahaSubheadlineMedium)
-                                .foregroundStyle(Theme.textPrimary)
-                            Spacer()
-                            Image(systemName: "arrow.up.left")
-                                .font(.raahaCaption2)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceElevated))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.bottom, 6)
-        }
-
         switch vm.searchState {
         case .loading:
             VStack(alignment: .leading, spacing: 8) {
@@ -391,12 +371,17 @@ private struct PlacesContent: View {
                 }
                 ForEach(places) { place in
                     RealNearbySpotRow(place: place) {
-                        if place.isValidChennaiLocation {
+                        if place.isApprovedForChennaiExplore {
                             selectedPlace = place
                         } else {
                             vm.outsideBoundaryAlertMessage = "\(place.name) is outside the Chennai service area."
                         }
                     }
+                }
+                if places.contains(where: { $0.source == .googlePlaces }) {
+                    GoogleMapsAttributionBadge()
+                        .padding(.horizontal, 4)
+                        .padding(.top, 2)
                 }
             }
 
@@ -565,16 +550,23 @@ private struct AllNearbySheet: View {
             Group {
                 switch vm.nearbyState {
                 case .loaded(let places):
-                    List(places) { place in
-                        RealNearbySpotRow(place: place) {
-                            dismiss()
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(300))
-                                selectedPlace = place
+                    List {
+                        ForEach(places) { place in
+                            RealNearbySpotRow(place: place) {
+                                dismiss()
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(300))
+                                    selectedPlace = place
+                                }
                             }
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                         }
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                        if places.contains(where: { $0.source == .googlePlaces }) {
+                            GoogleMapsAttributionBadge()
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
                     }
                     .listStyle(.plain)
                     .raahaScreenBackground()

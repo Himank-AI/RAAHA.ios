@@ -76,6 +76,14 @@ actor MockPlacesRepository: PlacesRepository {
 
     func autocomplete(
         query: String,
+        locality: String?,
+        sessionToken: String?
+    ) async throws -> [PlaceAutocompleteSuggestion] {
+        try await autocomplete(query: query, locality: locality)
+    }
+
+    func autocomplete(
+        query: String,
         locality: String?
     ) async throws -> [PlaceAutocompleteSuggestion] {
         let strings = ExploreMockData.searchSuggestions(for: query)
@@ -92,6 +100,16 @@ actor MockPlacesRepository: PlacesRepository {
         }
     }
 
+    func searchPlacesPage(
+        query: String,
+        filter: ExploreFilter,
+        locality: String?,
+        pageToken: String?
+    ) async throws -> PlacesPage {
+        let places = try await searchPlaces(query: query, filter: filter, locality: locality)
+        return PlacesPage(places: places, nextPageToken: nil)
+    }
+
     func searchPlaces(
         query: String,
         filter: ExploreFilter,
@@ -101,6 +119,13 @@ actor MockPlacesRepository: PlacesRepository {
         let valid = ChennaiServiceArea.shared.filterPlaces(filtered)
         updateCache(with: valid)
         return valid
+    }
+
+    func placeDetails(
+        id: String,
+        sessionToken: String?
+    ) async throws -> ExplorePlace {
+        try await placeDetails(id: id)
     }
 
     func placeDetails(id: String) async throws -> ExplorePlace {

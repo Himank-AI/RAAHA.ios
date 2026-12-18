@@ -46,6 +46,16 @@ struct PlaceAutocompleteSuggestion: Identifiable, Hashable, Sendable {
     }
 }
 
+struct PlacesPage: Equatable, Sendable {
+    let places: [ExplorePlace]
+    let nextPageToken: String?
+
+    init(places: [ExplorePlace], nextPageToken: String? = nil) {
+        self.places = places
+        self.nextPageToken = nextPageToken
+    }
+}
+
 protocol PlacesRepository: Sendable {
     func nearbyPlaces(
         center: CLLocationCoordinate2D?,
@@ -55,8 +65,21 @@ protocol PlacesRepository: Sendable {
 
     func autocomplete(
         query: String,
+        locality: String?,
+        sessionToken: String?
+    ) async throws -> [PlaceAutocompleteSuggestion]
+
+    func autocomplete(
+        query: String,
         locality: String?
     ) async throws -> [PlaceAutocompleteSuggestion]
+
+    func searchPlacesPage(
+        query: String,
+        filter: ExploreFilter,
+        locality: String?,
+        pageToken: String?
+    ) async throws -> PlacesPage
 
     func searchPlaces(
         query: String,
@@ -64,8 +87,37 @@ protocol PlacesRepository: Sendable {
         locality: String?
     ) async throws -> [ExplorePlace]
 
+    func placeDetails(
+        id: String,
+        sessionToken: String?
+    ) async throws -> ExplorePlace
+
     func placeDetails(id: String) async throws -> ExplorePlace
     func cachedPlace(id: String) async -> ExplorePlace?
+}
+
+extension PlacesRepository {
+    func autocomplete(
+        query: String,
+        locality: String?,
+        sessionToken: String?
+    ) async throws -> [PlaceAutocompleteSuggestion] {
+        try await autocomplete(query: query, locality: locality)
+    }
+
+    func searchPlacesPage(
+        query: String,
+        filter: ExploreFilter,
+        locality: String?,
+        pageToken: String?
+    ) async throws -> PlacesPage {
+        let places = try await searchPlaces(query: query, filter: filter, locality: locality)
+        return PlacesPage(places: places, nextPageToken: nil)
+    }
+
+    func placeDetails(id: String, sessionToken: String?) async throws -> ExplorePlace {
+        try await placeDetails(id: id)
+    }
 }
 
 // MARK: - Directions

@@ -33,7 +33,14 @@ struct URLSessionHTTPClient: HTTPClientProtocol {
         let rawResponse: URLResponse
         do {
             (rawData, rawResponse) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw CancellationError()
         } catch {
+            if Task.isCancelled {
+                throw CancellationError()
+            }
             throw AppError.transport(error.localizedDescription)
         }
 

@@ -290,6 +290,7 @@ final class Phase1ArchitectureTests: XCTestCase {
             httpClient: URLSessionHTTPClient(),
             locationService: spyLocation,
             placesRepository: spyRepo,
+            placesPhotoLoader: NoOpPlacesPhotoLoader(),
             directionsService: MockDirectionsService(),
             weatherService: MockWeatherService(),
             tripsRepository: LocalTripsRepository()

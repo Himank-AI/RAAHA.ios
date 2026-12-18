@@ -23,7 +23,6 @@ final class ExploreViewModel {
 
     // Chennai locality selection & overrides
     var selectedLocality: ChennaiLocality? = nil
-    private(set) var autocompleteSuggestions: [String] = []
     var outsideBoundaryAlertMessage: String? = nil
 
     private var nearbyTask: Task<Void, Never>?
@@ -82,11 +81,17 @@ final class ExploreViewModel {
     func loadNearbyAsync() async {
         let currentFilter = activeFilter
         let currentLocality = selectedLocality?.name
-        let searchCenter = selectedLocality?.coordinate ?? locationService.currentLocation?.coordinate
+        let searchCenter: CLLocationCoordinate2D = {
+            if let localityCoord = selectedLocality?.coordinate {
+                return localityCoord
+            }
+            if locationService.isInsideChennai, let userCoord = locationService.currentLocation?.coordinate {
+                return userCoord
+            }
+            return ChennaiServiceArea.shared.defaultCenter
+        }()
 
-        if case .idle = nearbyState {
-            nearbyState = .loading
-        }
+        nearbyState = .loading
 
         do {
             let results = try await placesRepository.nearbyPlaces(
@@ -107,67 +112,42 @@ final class ExploreViewModel {
     // MARK: - Search Actions
 
     func onQueryChange(_ newQuery: String) {
+        searchTask?.cancel()
         let trimmed = newQuery.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
-            searchTask?.cancel()
             searchState = .idle
-            autocompleteSuggestions = []
             return
         }
 
-        performSearch(query: trimmed)
+        // B3 policy deferral: live Text Search / Autocomplete remain paused pending
+        // written Google policy/legal clearance; surface the explicit notice without
+        // issuing debounced network calls or creating session tokens.
+        if placesRepository is GooglePlacesRepository {
+            searchState = .error(GooglePlacesRepository.deferredSearchMessage)
+        }
     }
 
     func submitSearch(_ q: String) {
         let trimmed = q.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else {
+            searchTask?.cancel()
+            searchState = .idle
+            return
+        }
         performSearch(query: trimmed)
-    }
-
-    func selectSuggestion(_ suggestion: String, onResolved: @escaping (ExplorePlace) -> Void) {
-        query = suggestion
-        searchTask?.cancel()
-        searchTask = Task { [weak self] in
-            guard let self else { return }
-            if let first = await self.selectSuggestionAsync(suggestion) {
-                onResolved(first)
-            }
-        }
-    }
-
-    func selectSuggestionAsync(_ suggestion: String) async -> ExplorePlace? {
-        let trimmed = suggestion.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return nil }
-        do {
-            let matches = try await placesRepository.searchPlaces(
-                query: trimmed,
-                filter: activeFilter,
-                locality: selectedLocality?.name
-            )
-            guard !Task.isCancelled else { return nil }
-            searchState = matches.isEmpty ? .empty : .loaded(matches)
-            return matches.first
-        } catch is CancellationError {
-            return nil
-        } catch {
-            guard !Task.isCancelled else { return nil }
-            searchState = .error(error.localizedDescription)
-            return nil
-        }
     }
 
     func clearSearch() {
         searchTask?.cancel()
         query = ""
         searchState = .idle
-        autocompleteSuggestions = []
     }
 
     func resolvePlace(id: String) async -> ExplorePlace? {
         if let cached = await placesRepository.cachedPlace(id: id) {
             return cached
         }
-        return try? await placesRepository.placeDetails(id: id)
+        return try? await placesRepository.placeDetails(id: id, sessionToken: nil)
     }
 
     // MARK: - Private Search Helper
@@ -183,17 +163,18 @@ final class ExploreViewModel {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             searchState = .idle
-            autocompleteSuggestions = []
             return
         }
 
         let currentFilter = activeFilter
         let currentLocality = selectedLocality?.name
+        searchState = .loading
 
         do {
             async let suggestionsTask = placesRepository.autocomplete(
                 query: trimmed,
-                locality: currentLocality
+                locality: currentLocality,
+                sessionToken: nil
             )
             async let placesTask = placesRepository.searchPlaces(
                 query: trimmed,
@@ -201,10 +182,9 @@ final class ExploreViewModel {
                 locality: currentLocality
             )
 
-            let (suggestions, results) = try await (suggestionsTask, placesTask)
+            let (_, places) = try await (suggestionsTask, placesTask)
             guard !Task.isCancelled else { return }
-            autocompleteSuggestions = suggestions.map(\.primaryText)
-            searchState = results.isEmpty ? .empty : .loaded(results)
+            searchState = places.isEmpty ? .empty : .loaded(places)
         } catch is CancellationError {
             return
         } catch {
