@@ -1,5 +1,29 @@
 import SwiftUI
 
+// MARK: - Explore Motion Policy
+
+enum ExploreMotionPolicy {
+    static func shouldAnimateShimmer(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
+
+    static func resolvedAnimation(_ animation: Animation?, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : animation
+    }
+
+    static func searchClearButtonTransition(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .scale.combined(with: .opacity)
+    }
+
+    static func performUpdate(
+        reduceMotion: Bool,
+        animation: Animation? = .default,
+        _ updates: () -> Void
+    ) {
+        withAnimation(resolvedAnimation(animation, reduceMotion: reduceMotion), updates)
+    }
+}
+
 // MARK: - Root Explore View
 
 struct ExploreView: View {
@@ -7,6 +31,7 @@ struct ExploreView: View {
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(AppRouter.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var vm: ExploreViewModel?
     private let injectedViewModel: ExploreViewModel?
 
@@ -68,7 +93,7 @@ struct ExploreView: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { vm.refresh() }
+            .refreshable { await vm.refreshAsync() }
         }
         .raahaScreenBackground()
         .navyHeaderChrome()
@@ -77,7 +102,10 @@ struct ExploreView: View {
             router.lastExploreFilter = filter == .all ? nil : filter
         }
         .navigationDestination(item: $selectedPlace) { place in
-            PlaceDetailView(place: place)
+            PlaceDetailView(place: place, distanceOrigin: vm.distanceOrigin) {
+                await vm.loadNearbyAsync(requestFreshLocation: false)
+            }
+            .toolbar(.hidden, for: .tabBar)
         }
         .navigationDestination(item: $selectedEvent) { event in
             EventDetailView(event: event)
@@ -153,7 +181,12 @@ struct ExploreView: View {
     ) -> some View {
         let selected = segment == value
         return Button {
-            withAnimation(.snappy(duration: 0.25)) { segment = value }
+            ExploreMotionPolicy.performUpdate(
+                reduceMotion: reduceMotion,
+                animation: .snappy(duration: 0.25)
+            ) {
+                segment = value
+            }
         } label: {
             HStack(spacing: 8) {
                 if let asset {
@@ -212,12 +245,15 @@ struct ExploreView: View {
 
             if !vm.query.isEmpty {
                 Button {
-                    withAnimation { vm.clearSearch() }
+                    ExploreMotionPolicy.performUpdate(reduceMotion: reduceMotion) {
+                        vm.clearSearch()
+                    }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Theme.textSecondary)
                 }
-                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel("Clear search")
+                .transition(ExploreMotionPolicy.searchClearButtonTransition(reduceMotion: reduceMotion))
             }
         }
         .padding(.horizontal, 16)
@@ -239,6 +275,7 @@ private struct PlacesContent: View {
     @Binding var selectedPlace: ExplorePlace?
     @Binding var selectedEvent: EventModel?
     @Binding var showAllNearby: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -247,11 +284,21 @@ private struct PlacesContent: View {
                 LocationDeniedBanner()
                     .padding(.horizontal, 16)
                     .padding(.top, 2)
-            } else if locationService.authorizationStatus == .authorized && !locationService.isInsideChennai {
+            } else if locationService.authorizationStatus == .authorized && !vm.isEffectiveLocationInChennai {
                 OutsideChennaiBanner(exploreAction: {
-                    vm.selectedLocality = nil
-                    vm.setFilter(.all)
+                    vm.exploreCentralChennai()
                 })
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+            } else if let locationStatusMessage = vm.locationStatusMessage,
+                      vm.selectedLocality == nil {
+                ErrorBannerView(
+                    message: locationStatusMessage,
+                    symbol: "location.slash.fill",
+                    tint: Theme.danger
+                ) {
+                    vm.retryLocationAndNearby()
+                }
                 .padding(.horizontal, 16)
                 .padding(.top, 2)
             }
@@ -261,7 +308,10 @@ private struct PlacesContent: View {
 
             // ── Chennai Localities ──
             ChennaiLocalitySelector(selected: vm.selectedLocality) { locality in
-                withAnimation(.snappy(duration: 0.22)) {
+                ExploreMotionPolicy.performUpdate(
+                    reduceMotion: reduceMotion,
+                    animation: .snappy(duration: 0.22)
+                ) {
                     vm.selectLocality(locality)
                 }
             }
@@ -271,8 +321,16 @@ private struct PlacesContent: View {
                 searchResults
             } else {
                 // ── Nearby spots ──
-                SectionHeader(title: vm.activeFilter.nearbySectionTitle, action: "See all") {
-                    showAllNearby = true
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionHeader(title: nearbyHeaderTitle, action: "See all") {
+                        showAllNearby = true
+                    }
+                    if let fallbackSubtitle {
+                        Text(fallbackSubtitle)
+                            .font(.raahaCaption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, 2)
+                    }
                 }
                 .padding(.top, 2)
 
@@ -281,6 +339,31 @@ private struct PlacesContent: View {
 
             EventDiscoverySection(selectedEvent: $selectedEvent)
                 .padding(.top, 8)
+        }
+    }
+
+    private var nearbyHeaderTitle: String {
+        if let locality = vm.selectedLocality {
+            return "\(vm.activeFilter.nearbySectionTitle) · \(locality.name)"
+        }
+        if vm.isUsingFallbackLocationCenter {
+            if vm.activeFilter == .all {
+                return "Chennai highlights"
+            }
+            return "Chennai \(vm.activeFilter.title.lowercased())"
+        }
+        return vm.activeFilter.nearbySectionTitle
+    }
+
+    private var fallbackSubtitle: String? {
+        guard vm.selectedLocality == nil, vm.isUsingFallbackLocationCenter else { return nil }
+        switch vm.locationFallbackReason {
+        case .permissionDenied:
+            return "Centered on Central Chennai while location access is off."
+        case .outsideChennai:
+            return "Centered on Central Chennai because you're outside our service area."
+        case .locationUnavailable, .none:
+            return "Centered on Central Chennai while your live location is unavailable."
         }
     }
 
@@ -294,7 +377,10 @@ private struct PlacesContent: View {
                         filter: filter,
                         isSelected: vm.activeFilter == filter
                     ) {
-                        withAnimation(.snappy(duration: 0.22)) {
+                        ExploreMotionPolicy.performUpdate(
+                            reduceMotion: reduceMotion,
+                            animation: .snappy(duration: 0.22)
+                        ) {
                             vm.setFilter(filter)
                         }
                     }
@@ -317,7 +403,7 @@ private struct PlacesContent: View {
             let visiblePlaces = Array(places.prefix(5))
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(visiblePlaces) { place in
-                    RealNearbySpotRow(place: place) {
+                    RealNearbySpotRow(place: place, distanceOrigin: vm.distanceOrigin) {
                         if place.isApprovedForChennaiExplore {
                             selectedPlace = place
                         } else {
@@ -334,7 +420,28 @@ private struct PlacesContent: View {
             }
 
         case .empty:
-            CategoryEmptyState(categoryTitle: vm.activeFilter.title)
+            NearbyEmptyRecoveryCard(
+                categoryTitle: vm.activeFilter.title,
+                activeFilter: vm.activeFilter,
+                selectedLocality: vm.selectedLocality,
+                onSelectFilter: { filter in
+                    ExploreMotionPolicy.performUpdate(
+                        reduceMotion: reduceMotion,
+                        animation: .snappy(duration: 0.22)
+                    ) {
+                        vm.setFilter(filter)
+                    }
+                },
+                onResetScope: {
+                    ExploreMotionPolicy.performUpdate(
+                        reduceMotion: reduceMotion,
+                        animation: .snappy(duration: 0.22)
+                    ) {
+                        vm.exploreCentralChennai()
+                    }
+                },
+                onRetry: { vm.loadNearby() }
+            )
 
         case .error(let msg):
             ErrorBannerView(message: msg) { vm.loadNearby() }
@@ -380,7 +487,7 @@ private struct PlacesContent: View {
                             .foregroundStyle(Theme.success)
                     }
                     ForEach(places) { place in
-                        RealNearbySpotRow(place: place) {
+                        RealNearbySpotRow(place: place, distanceOrigin: vm.distanceOrigin) {
                             if place.isApprovedForChennaiExplore {
                                 selectedPlace = place
                             } else {
@@ -423,6 +530,7 @@ private struct PlacesContent: View {
 
 private struct RealNearbySpotRow: View {
     let place: ExplorePlace
+    var distanceOrigin: ExploreDistanceOrigin = .liveGPS
     let action: () -> Void
 
     var body: some View {
@@ -450,7 +558,7 @@ private struct RealNearbySpotRow: View {
                                 .font(.system(.caption).weight(.medium))
                                 .foregroundStyle(Theme.textSecondary)
                         }
-                        if let dist = place.distanceText {
+                        if let dist = place.distanceText(for: distanceOrigin) {
                             Text("·")
                                 .foregroundStyle(Theme.textSecondary)
                                 .font(.system(.caption).weight(.medium))
@@ -568,7 +676,7 @@ private struct AllNearbySheet: View {
                 case .loaded(let places):
                     List {
                         ForEach(places) { place in
-                            RealNearbySpotRow(place: place) {
+                            RealNearbySpotRow(place: place, distanceOrigin: vm.distanceOrigin) {
                                 dismiss()
                                 Task { @MainActor in
                                     try? await Task.sleep(for: .milliseconds(300))
@@ -592,15 +700,35 @@ private struct AllNearbySheet: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .raahaScreenBackground()
 
-                default:
-                    ChennaiEmptyResultsView(
-                        query: "Nearby",
-                        suggestions: ChennaiServiceArea.shared.emptySearchSuggestions
-                    ) { suggestion in
-                        dismiss()
-                        vm.query = suggestion
-                        vm.submitSearch(suggestion)
+                case .error(let msg):
+                    VStack(spacing: 16) {
+                        ErrorBannerView(message: msg) {
+                            vm.loadNearby()
+                        }
+                        Spacer(minLength: 0)
                     }
+                    .padding()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .raahaScreenBackground()
+
+                default:
+                    ScrollView {
+                        NearbyEmptyRecoveryCard(
+                            categoryTitle: vm.activeFilter.title,
+                            activeFilter: vm.activeFilter,
+                            selectedLocality: vm.selectedLocality,
+                            onSelectFilter: { filter in
+                                vm.setFilter(filter)
+                            },
+                            onResetScope: {
+                                vm.exploreCentralChennai()
+                            },
+                            onRetry: { vm.loadNearby() }
+                        )
+                        .padding()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .raahaScreenBackground()
                 }
             }
             .navigationTitle(vm.activeFilter.nearbySectionTitle)
@@ -846,6 +974,70 @@ private struct ChennaiEmptyResultsView: View {
     }
 }
 
+// MARK: - Nearby Empty Recovery Card
+
+private struct NearbyEmptyRecoveryCard: View {
+    let categoryTitle: String
+    let activeFilter: ExploreFilter
+    let selectedLocality: ChennaiLocality?
+    let onSelectFilter: (ExploreFilter) -> Void
+    let onResetScope: () -> Void
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            CategoryEmptyState(categoryTitle: categoryTitle)
+
+            VStack(spacing: 10) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ExploreFilter.allCases.filter { $0 != activeFilter }) { filter in
+                            Button {
+                                onSelectFilter(filter)
+                            } label: {
+                                Label(filter.title, systemImage: filter.symbol)
+                                    .font(.raahaFootnoteSemibold)
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Capsule().fill(Theme.surfaceElevated))
+                                    .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        onRetry()
+                    } label: {
+                        Label("Retry Nearby", systemImage: "arrow.clockwise")
+                            .font(.raahaFootnoteSemibold)
+                            .foregroundStyle(Theme.onAccent)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(Theme.accent))
+                    }
+                    .buttonStyle(.plain)
+
+                    if activeFilter != .all || selectedLocality != nil {
+                        Button("Show All Chennai", action: onResetScope)
+                            .font(.raahaFootnoteSemibold)
+                            .foregroundStyle(Theme.accent)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(Theme.surfaceElevated))
+                            .overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Error Banner
 
 private struct ErrorBannerView: View {
@@ -911,24 +1103,29 @@ private struct LocationDeniedBanner: View {
 // MARK: - Shimmer modifier
 
 struct ShimmerModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content
-            .overlay(
-                LinearGradient(
-                    gradient: Gradient(colors: [
-                        Theme.surface.opacity(0),
-                        Theme.surface.opacity(0.35),
-                        Theme.surface.opacity(0)
-                    ]),
-                    startPoint: UnitPoint(x: phase - 0.3, y: 0),
-                    endPoint: UnitPoint(x: phase, y: 0)
+        if ExploreMotionPolicy.shouldAnimateShimmer(reduceMotion: reduceMotion) {
+            content
+                .overlay(
+                    LinearGradient(
+                        gradient: Gradient(colors: [
+                            Theme.surface.opacity(0),
+                            Theme.surface.opacity(0.35),
+                            Theme.surface.opacity(0)
+                        ]),
+                        startPoint: UnitPoint(x: phase - 0.3, y: 0),
+                        endPoint: UnitPoint(x: phase, y: 0)
+                    )
+                    .animation(.linear(duration: 1.2).repeatForever(autoreverses: false), value: phase)
                 )
-                .animation(.linear(duration: 1.2).repeatForever(autoreverses: false), value: phase)
-            )
-            .onAppear { phase = 1.3 }
-            .clipped()
+                .onAppear { phase = 1.3 }
+                .clipped()
+        } else {
+            content
+        }
     }
 }
 

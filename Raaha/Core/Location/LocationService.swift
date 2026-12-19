@@ -455,6 +455,10 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
     }
 
     func requestCurrentLocation() async throws -> CLLocation {
+        try await requestCurrentLocation(bypassCache: false)
+    }
+
+    func requestCurrentLocation(bypassCache: Bool) async throws -> CLLocation {
         try Task.checkCancellation()
 
         switch authorizationStatus {
@@ -471,7 +475,8 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
 
         try Task.checkCancellation()
 
-        if let loc = currentLocation,
+        if !bypassCache,
+           let loc = currentLocation,
            Date().timeIntervalSince(loc.timestamp) < locationCacheTTL,
            loc.horizontalAccuracy >= 0,
            loc.horizontalAccuracy <= minimumHorizontalAccuracy {

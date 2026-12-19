@@ -57,6 +57,7 @@ final class MockLocationService: LocationProviding {
 
 actor MockPlacesRepository: PlacesRepository {
     private var cache: [String: ExplorePlace]
+    private var lastOrigin: CLLocationCoordinate2D?
 
     init(places: [ExplorePlace] = ExploreMockData.allPlaces) {
         let validPlaces = ChennaiServiceArea.shared.filterPlaces(places)
@@ -68,10 +69,15 @@ actor MockPlacesRepository: PlacesRepository {
         filter: ExploreFilter,
         locality: String?
     ) async throws -> [ExplorePlace] {
+        let effectiveOrigin = center ?? Self.coordinate(forLocality: locality) ?? lastOrigin
+        if let effectiveOrigin {
+            lastOrigin = effectiveOrigin
+        }
         let filtered = ExploreMockData.filter(query: "", filter: filter, locality: locality)
         let valid = ChennaiServiceArea.shared.filterPlaces(filtered)
-        updateCache(with: valid)
-        return sortedByDistanceIfNeeded(valid, from: center)
+        let recalculated = Self.recalculatingAndSorting(valid, from: effectiveOrigin)
+        updateCache(with: recalculated)
+        return recalculated
     }
 
     func autocomplete(
@@ -115,10 +121,12 @@ actor MockPlacesRepository: PlacesRepository {
         filter: ExploreFilter,
         locality: String?
     ) async throws -> [ExplorePlace] {
+        let effectiveOrigin = Self.coordinate(forLocality: locality) ?? lastOrigin
         let filtered = ExploreMockData.filter(query: query, filter: filter, locality: locality)
         let valid = ChennaiServiceArea.shared.filterPlaces(filtered)
-        updateCache(with: valid)
-        return valid
+        let recalculated = Self.recalculatingAndSorting(valid, from: effectiveOrigin)
+        updateCache(with: recalculated)
+        return recalculated
     }
 
     func placeDetails(
@@ -153,17 +161,32 @@ actor MockPlacesRepository: PlacesRepository {
         }
     }
 
-    private func sortedByDistanceIfNeeded(
-        _ places: [ExplorePlace],
-        from center: CLLocationCoordinate2D?
-    ) -> [ExplorePlace] {
-        guard let center else { return places }
-        let origin = CLLocation(latitude: center.latitude, longitude: center.longitude)
-        return places.sorted { lhs, rhs in
-            let d1 = origin.distance(from: CLLocation(latitude: lhs.coordinate.latitude, longitude: lhs.coordinate.longitude))
-            let d2 = origin.distance(from: CLLocation(latitude: rhs.coordinate.latitude, longitude: rhs.coordinate.longitude))
-            return d1 < d2
+    private static func coordinate(forLocality locality: String?) -> CLLocationCoordinate2D? {
+        guard let locality = locality?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !locality.isEmpty else {
+            return nil
         }
+        return ChennaiServiceArea.shared.approvedLocalities.first {
+            $0.name.caseInsensitiveCompare(locality) == .orderedSame
+        }?.coordinate
+    }
+
+    private static func recalculatingAndSorting(
+        _ places: [ExplorePlace],
+        from origin: CLLocationCoordinate2D?
+    ) -> [ExplorePlace] {
+        guard let origin else { return places }
+        return places
+            .map { place in
+                let meters = ChennaiServiceArea.haversineDistanceMeters(
+                    from: origin,
+                    to: place.coordinate
+                )
+                return place.withDistance(meters)
+            }
+            .sorted {
+                ($0.distance ?? .greatestFiniteMagnitude) < ($1.distance ?? .greatestFiniteMagnitude)
+            }
     }
 }
 
@@ -273,4 +296,29 @@ actor LocalTripsRepository: TripsRepository {
     func loadFrequentJourney() async throws -> FrequentJourney {
         frequent
     }
+}
+
+// MARK: - Mock / Preview Supabase Session Provider
+
+struct MockSupabaseSessionProvider: SupabaseSessionProviding {
+    let token: String
+    let userID: String
+
+    init(
+        token: String = "mock-header.mock-payload.mock-sig",
+        userID: String = "mock-anon-user-id"
+    ) {
+        self.token = token
+        self.userID = userID
+    }
+
+    func validAccessToken(forceRefresh: Bool) async throws -> String {
+        token
+    }
+
+    func currentUserID() async -> String? {
+        userID
+    }
+
+    func invalidateSession() async {}
 }

@@ -16,6 +16,37 @@ enum ExplorePlaceSource: String, Hashable, Sendable {
     case googlePlaces
 }
 
+/// Identifies the geographic coordinate anchor used to compute displayed Explore distances
+/// so non-GPS anchors (Central Chennai fallback or locality selection) are never
+/// presented as live user-location distances.
+enum ExploreDistanceOrigin: Equatable, Sendable {
+    case liveGPS
+    case locality(String)
+    case centralChennaiFallback
+
+    var rowSuffix: String {
+        switch self {
+        case .liveGPS:
+            return "away"
+        case .locality(let name):
+            return "from \(name)"
+        case .centralChennaiFallback:
+            return "from Central Chennai"
+        }
+    }
+
+    var detailCaption: String {
+        switch self {
+        case .liveGPS:
+            return "from you"
+        case .locality(let name):
+            return "from \(name)"
+        case .centralChennaiFallback:
+            return "from Central Chennai"
+        }
+    }
+}
+
 struct PlacePhotoAttribution: Hashable, Sendable {
     let displayName: String
     let authorURL: URL?
@@ -50,6 +81,8 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
     let source: ExplorePlaceSource
     let googleMapsURL: URL?
     let photoAttribution: PlacePhotoAttribution?
+    let detailsToken: String?
+    let photoToken: String?
 
     init(
         id: String = UUID().uuidString,
@@ -73,7 +106,9 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         tags: [String] = [],
         source: ExplorePlaceSource = .curatedMock,
         googleMapsURL: URL? = nil,
-        photoAttribution: PlacePhotoAttribution? = nil
+        photoAttribution: PlacePhotoAttribution? = nil,
+        detailsToken: String? = nil,
+        photoToken: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -97,6 +132,8 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         self.source = source
         self.googleMapsURL = googleMapsURL
         self.photoAttribution = photoAttribution
+        self.detailsToken = detailsToken
+        self.photoToken = photoToken
     }
 
     /// Convenience initializer from an MKMapItem for backwards compatibility and MapItem testing.
@@ -123,6 +160,8 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         self.source = .mapKit
         self.googleMapsURL = nil
         self.photoAttribution = nil
+        self.detailsToken = nil
+        self.photoToken = nil
 
         if #available(iOS 26.0, *) {
             let location = mapItem.location
@@ -150,11 +189,49 @@ struct ExplorePlace: Identifiable, Hashable, @unchecked Sendable {
         }
     }
 
-    var distanceText: String? {
+    var shortDistanceText: String? {
         guard let d = distance else { return nil }
-        if d < 1000 { return "\(Int(d)) m away" }
+        if d < 1000 { return "\(Int(d)) m" }
         let km = d / 1000
-        return String(format: "%.1f km away", km)
+        return String(format: "%.1f km", km)
+    }
+
+    var distanceText: String? {
+        distanceText(for: .liveGPS)
+    }
+
+    func distanceText(for origin: ExploreDistanceOrigin) -> String? {
+        guard let base = shortDistanceText else { return nil }
+        return "\(base) \(origin.rowSuffix)"
+    }
+
+    func withDistance(_ distance: CLLocationDistance?) -> ExplorePlace {
+        ExplorePlace(
+            id: id,
+            name: name,
+            category: category,
+            address: address,
+            locality: locality,
+            phoneNumber: phoneNumber,
+            website: website,
+            distance: distance,
+            rating: rating,
+            reviewCount: reviewCount,
+            openingStatus: openingStatus,
+            openNowFlag: openNowFlag,
+            businessStatus: businessStatus,
+            weekdayHours: weekdayHours,
+            coordinate: coordinate,
+            localAssetImageName: localAssetImageName,
+            photoURL: photoURL,
+            photoReference: photoReference,
+            tags: tags,
+            source: source,
+            googleMapsURL: googleMapsURL,
+            photoAttribution: photoAttribution,
+            detailsToken: detailsToken,
+            photoToken: photoToken
+        )
     }
 
     var ratingText: String? {

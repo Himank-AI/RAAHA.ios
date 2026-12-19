@@ -17,9 +17,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		492D6A1B308B0F39000F87E8 /* Chennai.gpx */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = Chennai.gpx; path = "../../Desktop/iOS fundamentals/navigation/navigation/Chennai.gpx"; sourceTree = "<group>"; };
+		492D6A1B308B0F39000F87E8 /* SRM_Kattankulathur.gpx */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = SRM_Kattankulathur.gpx; path = SRM_Kattankulathur.gpx; sourceTree = "<group>"; };
 		A10000000000000000000001 /* Raaha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Raaha.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000001 /* RaahaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RaahaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,7 +49,8 @@
 		A10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				492D6A1B308B0F39000F87E8 /* Chennai.gpx */,
+				492D6A1B308B0F39000F87E8 /* SRM_Kattankulathur.gpx */,
+				C10000000000000000000002 /* Config */,
 				A10000000000000000000002 /* Raaha */,
 				B10000000000000000000002 /* Tests */,
 				A10000000000000000000005 /* Products */,
@@ -62,6 +64,14 @@
 				B10000000000000000000001 /* RaahaTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000001 /* Base.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -297,6 +307,7 @@
 		};
 		A1000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10000000000000000000001 /* Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -325,6 +336,7 @@
 		};
 		A1000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10000000000000000000001 /* Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -401,20 +413,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B10000000000000000000007 /* Build configuration list for PBXNativeTarget "RaahaTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B1000000000000000000000E /* Debug */,
-				B1000000000000000000000F /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		A1000000000000000000000B /* Build configuration list for PBXProject "Raaha" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000C /* Debug */,
 				A1000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000007 /* Build configuration list for PBXNativeTarget "RaahaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000000E /* Debug */,
+				B1000000000000000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

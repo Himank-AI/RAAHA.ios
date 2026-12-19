@@ -32,6 +32,8 @@ private final class RecordingProxyClient: PlacesProxyClientProtocol, @unchecked 
     private var _nearbyCallCount = 0
     private var _detailsCallCount = 0
     private var _photoCallCount = 0
+    private var _lastDetailsToken: String?
+    private var _lastPhotoToken: String?
 
     var nearbyCallCount: Int {
         lock.lock()
@@ -49,6 +51,18 @@ private final class RecordingProxyClient: PlacesProxyClientProtocol, @unchecked 
         lock.lock()
         defer { lock.unlock() }
         return _photoCallCount
+    }
+
+    var lastDetailsToken: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return _lastDetailsToken
+    }
+
+    var lastPhotoToken: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return _lastPhotoToken
     }
 
     nonisolated(unsafe) var nearbyHandler: ((CLLocationCoordinate2D, Double, ExploreFilter) throws -> PlacesNearbyResponseDTO)?
@@ -69,9 +83,10 @@ private final class RecordingProxyClient: PlacesProxyClientProtocol, @unchecked 
         return PlacesNearbyResponseDTO(places: [], nextPageToken: nil)
     }
 
-    func fetchDetails(placeId: String) async throws -> PlaceDetailsResponseDTO {
+    func fetchDetails(placeId: String, detailsToken: String?) async throws -> PlaceDetailsResponseDTO {
         lock.lock()
         _detailsCallCount += 1
+        _lastDetailsToken = detailsToken
         lock.unlock()
         if let detailsHandler {
             return try detailsHandler(placeId)
@@ -79,9 +94,10 @@ private final class RecordingProxyClient: PlacesProxyClientProtocol, @unchecked 
         throw AppError.unavailable("Missing details stub")
     }
 
-    func fetchPhotoData(photoName: String, maxWidthPx: Int) async throws -> Data {
+    func fetchPhotoData(photoName: String, maxWidthPx: Int, photoToken: String?) async throws -> Data {
         lock.lock()
         _photoCallCount += 1
+        _lastPhotoToken = photoToken
         lock.unlock()
         if let photoHandler {
             return try await photoHandler(photoName, maxWidthPx)
@@ -130,7 +146,8 @@ final class GooglePlacesRepositoryTests: XCTestCase {
 
         let client = SupabasePlacesProxyClient(
             config: AppConfig(),
-            httpClient: makeStubbedHTTPClient()
+            httpClient: makeStubbedHTTPClient(),
+            authProvider: MockSupabaseSessionProvider()
         )
         let repo = GooglePlacesRepository(proxyClient: client)
 
@@ -227,7 +244,11 @@ final class GooglePlacesRepositoryTests: XCTestCase {
             return (res, Data(jsonPayload.utf8))
         }
 
-        let client = SupabasePlacesProxyClient(config: configuredAppConfig, httpClient: makeStubbedHTTPClient())
+        let client = SupabasePlacesProxyClient(
+            config: configuredAppConfig,
+            httpClient: makeStubbedHTTPClient(),
+            authProvider: MockSupabaseSessionProvider(token: "session.jwt.token", userID: "anon-user-1")
+        )
         let repo = GooglePlacesRepository(proxyClient: client)
 
         let results = try await repo.nearbyPlaces(
@@ -238,7 +259,7 @@ final class GooglePlacesRepositoryTests: XCTestCase {
 
         XCTAssertEqual(capturedAction, "nearby")
         XCTAssertEqual(capturedHeaders["apikey"], "public-anon-test-key")
-        XCTAssertEqual(capturedHeaders["Authorization"], "Bearer public-anon-test-key")
+        XCTAssertEqual(capturedHeaders["Authorization"], "Bearer session.jwt.token")
         // Tambaram (even when Chengalpattu District is mentioned in address) is preserved;
         // Mahabalipuram is excluded by administrative text checks.
         XCTAssertEqual(results.count, 1)
@@ -250,20 +271,171 @@ final class GooglePlacesRepositoryTests: XCTestCase {
         XCTAssertTrue(results.first?.isApprovedForChennaiExplore ?? false)
     }
 
+    func testProxyClientAlwaysSendsPublishableAPIKeyWithSessionBearerJWTNeverStaticKeyInBearer() async throws {
+        var capturedHeaders: [String: String] = [:]
+        PlacesStubURLProtocol.handler = { req in
+            capturedHeaders = req.allHTTPHeaderFields ?? [:]
+            let res = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (res, Data(#"{"places":[],"nextPageToken":null}"#.utf8))
+        }
+
+        let publishableConfig = AppConfig(
+            supabaseURL: URL(string: "https://example-project.supabase.co"),
+            supabaseAnonKey: "sb_publishable_test_key_value",
+            placesProxyFunctionName: "places-proxy"
+        )
+        let sessionProvider = MockSupabaseSessionProvider(
+            token: "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJhbm9uLTEiLCJyb2xlIjoiYXV0aGVudGljYXRlZCJ9.sig",
+            userID: "anon-1"
+        )
+        let publishableClient = SupabasePlacesProxyClient(
+            config: publishableConfig,
+            httpClient: makeStubbedHTTPClient(),
+            authProvider: sessionProvider
+        )
+        _ = try await publishableClient.fetchNearby(
+            center: ChennaiServiceArea.shared.defaultCenter,
+            radiusMeters: 2000,
+            filter: .all
+        )
+        XCTAssertEqual(capturedHeaders["apikey"], "sb_publishable_test_key_value")
+        XCTAssertEqual(
+            capturedHeaders["Authorization"],
+            "Bearer eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJhbm9uLTEiLCJyb2xlIjoiYXV0aGVudGljYXRlZCJ9.sig"
+        )
+        XCTAssertFalse((capturedHeaders["Authorization"] ?? "").contains("sb_publishable_"))
+    }
+
     func testNearbySkipsNetworkCallWhenAnchorIsWithin100MetersOfPolygonBoundary() async throws {
         let recording = RecordingProxyClient()
         let repo = GooglePlacesRepository(proxyClient: recording)
 
-        // ~44 m north of southern polygon boundary (12.8300° N)
-        let nearBoundary = CLLocationCoordinate2D(latitude: 12.8304, longitude: 80.1600)
+        // ~45 m north of southern E1-S6 polygon boundary (12.7620° N)
+        let nearBoundary = CLLocationCoordinate2D(latitude: 12.76235, longitude: 80.23300)
         let results = try await repo.nearbyPlaces(center: nearBoundary, filter: .all, locality: nil)
 
         XCTAssertTrue(results.isEmpty)
         XCTAssertEqual(recording.nearbyCallCount, 0)
     }
 
+    func testMapperAllowsSriperumbudurAndKanchipuramDistrictAddressesWhileExcludingOuterTowns() {
+        let sriperumbudurDTO = PlaceDTO(
+            id: "ChIJ_SRIPERUMBUDUR_1",
+            name: "Sriperumbudur Highway Diner",
+            primaryType: "restaurant",
+            types: ["restaurant"],
+            address: "NH48, Sriperumbudur, Kanchipuram District, Tamil Nadu 602105",
+            locality: "Sriperumbudur",
+            latitude: 12.96661,
+            longitude: 79.94581
+        )
+        let oragadamDTO = PlaceDTO(
+            id: "ChIJ_ORAGADAM_1",
+            name: "Oragadam Tech Cafe",
+            primaryType: "cafe",
+            types: ["cafe"],
+            address: "SH48, Oragadam, Kanchipuram, Tamil Nadu 602105",
+            locality: "Oragadam",
+            latitude: 12.83865,
+            longitude: 79.94523
+        )
+        let kanchipuramCityDTO = PlaceDTO(
+            id: "ChIJ_KANCHI_CITY",
+            name: "Kanchipuram Silk House",
+            primaryType: "store",
+            types: ["store"],
+            address: "Gandhi Road, Kanchipuram, Tamil Nadu",
+            locality: "Kanchipuram",
+            latitude: 12.8342,
+            longitude: 79.7036
+        )
+        let thirukazhukundramDTO = PlaceDTO(
+            id: "ChIJ_THIRUKAZHUKUNDRAM",
+            name: "Vedagiriswarar Foothills",
+            primaryType: "tourist_attraction",
+            types: ["tourist_attraction"],
+            address: "Thirukazhukundram, Tamil Nadu 603109",
+            locality: "Thirukazhukundram",
+            latitude: 12.60212,
+            longitude: 80.05915
+        )
+        let thiruporurDTO = PlaceDTO(
+            id: "ChIJ_THIRUPORUR",
+            name: "Thiruporur Town Stop",
+            primaryType: "restaurant",
+            types: ["restaurant"],
+            address: "OMR, Thiruporur, Tamil Nadu",
+            locality: "Thiruporur",
+            latitude: 12.72586,
+            longitude: 80.18952
+        )
+
+        XCTAssertNotNil(GooglePlacesMapper.mapToExplorePlace(sriperumbudurDTO))
+        XCTAssertNotNil(GooglePlacesMapper.mapToExplorePlace(oragadamDTO))
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(kanchipuramCityDTO))
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(thirukazhukundramDTO))
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(thiruporurDTO))
+    }
+
+    func testMapperExcludesKancheepuramLocalityAndOuterAddressTextWithChennaiLocalityFallback() {
+        let kancheepuramCityDTO = PlaceDTO(
+            id: "ChIJ_KANCHEEPURAM_CITY",
+            name: "Kancheepuram Heritage Temple",
+            primaryType: "tourist_attraction",
+            types: ["tourist_attraction"],
+            address: "Sannadhi Street, Kancheepuram, Tamil Nadu 631502",
+            locality: "Kancheepuram",
+            latitude: 12.8342,
+            longitude: 79.7036
+        )
+        let mamallapuramAddressFallbackDTO = PlaceDTO(
+            id: "ChIJ_MAMALLAPURAM_ADDR",
+            name: "Coastal Relief Carving",
+            primaryType: "tourist_attraction",
+            types: ["tourist_attraction"],
+            address: "East Raja Street, Mamallapuram, Tamil Nadu 603104",
+            locality: "Chennai",
+            latitude: 12.61960,
+            longitude: 80.19365
+        )
+        let thirukazhukundramAddressFallbackDTO = PlaceDTO(
+            id: "ChIJ_THIRUKAZHUKUNDRAM_ADDR",
+            name: "Hilltop Shrine Steps",
+            primaryType: "tourist_attraction",
+            types: ["tourist_attraction"],
+            address: "Sannathi Street, Thirukazhukundram, Tamil Nadu 603109",
+            locality: "Chennai",
+            latitude: 12.60212,
+            longitude: 80.05915
+        )
+
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(kancheepuramCityDTO))
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(mamallapuramAddressFallbackDTO))
+        XCTAssertNil(GooglePlacesMapper.mapToExplorePlace(thirukazhukundramAddressFallbackDTO))
+    }
+
     func testPlaceDetailsNeverCachesContentAndHydratesAttributionsAndHours() async throws {
         let recording = RecordingProxyClient()
+        recording.nearbyHandler = { _, _, _ in
+            PlacesNearbyResponseDTO(
+                places: [
+                    PlaceDTO(
+                        id: "ChIJ1234567890",
+                        name: "Murugan Idli Shop",
+                        primaryType: "restaurant",
+                        types: ["restaurant"],
+                        address: "T. Nagar, Chennai",
+                        locality: "T. Nagar",
+                        latitude: 13.0418,
+                        longitude: 80.2341,
+                        businessStatus: "OPERATIONAL",
+                        googleMapsUri: "https://maps.google.com/?cid=555",
+                        detailsToken: "1999999999.signed_details_token"
+                    )
+                ],
+                nextPageToken: nil
+            )
+        }
         recording.detailsHandler = { placeID in
             PlaceDetailsResponseDTO(
                 place: PlaceDTO(
@@ -285,6 +457,7 @@ final class GooglePlacesRepositoryTests: XCTestCase {
                     websiteUrl: "https://muruganidlishop.example",
                     photo: PlacePhotoDTO(
                         name: "places/ChIJ1234567890/photos/AX9876543210",
+                        photoToken: "1999999999.signed_photo_token",
                         googleMapsUri: "https://www.google.com/maps/contrib/photo123",
                         flagContentUri: "https://www.google.com/local/imagery/report/?cb=1",
                         authorAttributions: [
@@ -300,22 +473,43 @@ final class GooglePlacesRepositoryTests: XCTestCase {
 
         let repo = GooglePlacesRepository(proxyClient: recording)
 
+        // Nearby authorizes the Place ID via ephemeral detailsToken before Details succeeds.
+        _ = try await repo.nearbyPlaces(center: ChennaiServiceArea.shared.defaultCenter, filter: .all, locality: nil)
+
         let first = try await repo.placeDetails(id: "ChIJ1234567890")
         let cached = await repo.cachedPlace(id: "ChIJ1234567890")
         let second = try await repo.placeDetails(id: "ChIJ1234567890")
 
         XCTAssertNil(cached, "Google Places content must never be returned from cachedPlace(id:)")
         XCTAssertEqual(recording.detailsCallCount, 2, "Every details request must fetch fresh from server")
+        XCTAssertEqual(recording.lastDetailsToken, "1999999999.signed_details_token")
         XCTAssertEqual(first.rating, 4.5)
         XCTAssertEqual(second.reviewCount, 3200)
         XCTAssertEqual(first.website?.absoluteString, "https://muruganidlishop.example")
         XCTAssertEqual(first.weekdayHours, ["Monday: 7:00 AM – 10:30 PM"])
         XCTAssertEqual(first.googleMapsURL?.absoluteString, "https://maps.google.com/?cid=555")
         XCTAssertEqual(first.photoReference, "places/ChIJ1234567890/photos/AX9876543210")
+        XCTAssertEqual(first.photoToken, "1999999999.signed_photo_token")
         XCTAssertEqual(first.photoAttribution?.displayName, "Asha Photographer")
         XCTAssertEqual(first.photoAttribution?.authorURL?.absoluteString, "https://www.google.com/maps/contrib/author1")
         XCTAssertEqual(first.photoAttribution?.googleMapsPhotoURL?.absoluteString, "https://www.google.com/maps/contrib/photo123")
         XCTAssertEqual(first.photoAttribution?.flagContentURL?.absoluteString, "https://www.google.com/local/imagery/report/?cb=1")
+    }
+
+    func testPlaceDetailsRejectsArbitraryPlaceIDWithoutNearbyToken() async {
+        let recording = RecordingProxyClient()
+        let repo = GooglePlacesRepository(proxyClient: recording)
+
+        do {
+            _ = try await repo.placeDetails(id: "ChIJ_UNAPPROVED_PLACE")
+            XCTFail("Expected unauthorized error for arbitrary Place ID without Nearby token")
+        } catch let error as AppError {
+            XCTAssertEqual(error, .unauthorized)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        XCTAssertEqual(recording.detailsCallCount, 0)
     }
 
     func testSearchAndAutocompleteAreDeferredUnderB3WithoutNetworkCalls() async {
@@ -364,21 +558,26 @@ final class GooglePlacesRepositoryTests: XCTestCase {
 
         let validRef = "places/ChIJ1234567890/photos/AX9876543210"
 
-        // Concurrent in-flight calls share one request
-        async let d1 = loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900)
-        async let d2 = loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900)
+        // Concurrent in-flight calls share one request and forward photoToken
+        async let d1 = loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900, photoToken: "1999999999.tok")
+        async let d2 = loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900, photoToken: "1999999999.tok")
         let (r1, r2) = try await (d1, d2)
         XCTAssertEqual(r1, tinyPNG)
         XCTAssertEqual(r2, tinyPNG)
         XCTAssertEqual(recording.photoCallCount, 1)
+        XCTAssertEqual(recording.lastPhotoToken, "1999999999.tok")
 
         // Subsequent call after completion fetches fresh (no persistent or NSCache storage)
-        _ = try await loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900)
+        _ = try await loader.loadPhotoData(photoReference: validRef, maxWidthPx: 900, photoToken: "1999999999.tok")
         XCTAssertEqual(recording.photoCallCount, 2)
     }
 
     func testProxyClientRejectsNonImageMIMEAndMaps501And503Errors() async {
-        let client = SupabasePlacesProxyClient(config: configuredAppConfig, httpClient: makeStubbedHTTPClient())
+        let client = SupabasePlacesProxyClient(
+            config: configuredAppConfig,
+            httpClient: makeStubbedHTTPClient(),
+            authProvider: MockSupabaseSessionProvider()
+        )
 
         PlacesStubURLProtocol.handler = { req in
             let res = HTTPURLResponse(

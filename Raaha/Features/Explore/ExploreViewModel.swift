@@ -2,6 +2,12 @@ import CoreLocation
 import Foundation
 import Observation
 
+enum ExploreLocationFallbackReason: Equatable, Sendable {
+    case permissionDenied
+    case outsideChennai
+    case locationUnavailable
+}
+
 // MARK: - ExploreViewModel
 
 /// Observable ViewModel for Explore, decoupled from static mock arrays behind `PlacesRepository`.
@@ -18,6 +24,17 @@ final class ExploreViewModel {
 
     private(set) var nearbyState: PlacesLoadState = .idle
     private(set) var searchState: PlacesLoadState = .idle
+    private(set) var hasAttemptedInitialLoad = false
+    private(set) var isUsingFallbackLocationCenter = false
+    private(set) var locationFallbackReason: ExploreLocationFallbackReason?
+    private(set) var locationStatusMessage: String?
+    private(set) var distanceOrigin: ExploreDistanceOrigin = .centralChennaiFallback
+
+    /// Effective Chennai boundary state used by Explore banners.
+    var isEffectiveLocationInChennai: Bool {
+        locationService.isInsideChennai
+    }
+
     var activeFilter: ExploreFilter = .all
     var query: String = ""
 
@@ -27,6 +44,7 @@ final class ExploreViewModel {
 
     private var nearbyTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
+    private var lastHandledAuthorizationStatus: LocationAuthorizationState?
 
     var isSearchActive: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -46,15 +64,54 @@ final class ExploreViewModel {
     // MARK: - Lifecycle
 
     func onAppear() {
-        loadData()
+        guard shouldTriggerLoadOnAppear() else { return }
+        loadNearby(requestFreshLocation: true)
+    }
+
+    func onAppearAsync() async {
+        guard shouldTriggerLoadOnAppear() else { return }
+        await loadNearbyAsync(requestFreshLocation: true)
     }
 
     func loadData() {
-        loadNearby()
+        loadNearby(requestFreshLocation: false)
     }
 
     func refresh() {
-        loadData()
+        nearbyTask?.cancel()
+        nearbyTask = Task { [weak self] in
+            await self?.refreshAsync()
+        }
+    }
+
+    func refreshAsync() async {
+        let shouldRefreshLocation = selectedLocality == nil
+            && locationService.authorizationStatus != .denied
+            && locationService.authorizationStatus != .restricted
+        await loadNearbyAsync(
+            requestFreshLocation: shouldRefreshLocation,
+            bypassLocationCache: shouldRefreshLocation
+        )
+    }
+
+    func retryLocationAndNearby() {
+        nearbyTask?.cancel()
+        nearbyTask = Task { [weak self] in
+            await self?.retryLocationAndNearbyAsync()
+        }
+    }
+
+    func retryLocationAndNearbyAsync() async {
+        await loadNearbyAsync(
+            requestFreshLocation: true,
+            bypassLocationCache: true
+        )
+    }
+
+    func exploreCentralChennai() {
+        selectedLocality = nil
+        activeFilter = .all
+        loadNearby(requestFreshLocation: false)
     }
 
     // MARK: - Filter & Locality Actions
@@ -62,7 +119,7 @@ final class ExploreViewModel {
     func setFilter(_ filter: ExploreFilter) {
         guard activeFilter != filter else { return }
         activeFilter = filter
-        loadNearby()
+        loadNearby(requestFreshLocation: false)
         if isSearchActive {
             if isSearchDeferredUnderB3 {
                 searchTask?.cancel()
@@ -76,38 +133,54 @@ final class ExploreViewModel {
     func selectLocality(_ locality: ChennaiLocality?) {
         guard selectedLocality != locality else { return }
         selectedLocality = locality
-        loadNearby()
+        if locality != nil {
+            locationStatusMessage = nil
+        }
+        loadNearby(requestFreshLocation: false)
     }
 
     // MARK: - Nearby Places
 
-    func loadNearby() {
+    func loadNearby(
+        requestFreshLocation: Bool = false,
+        bypassLocationCache: Bool = false
+    ) {
         nearbyTask?.cancel()
         nearbyTask = Task { [weak self] in
-            await self?.loadNearbyAsync()
+            await self?.loadNearbyAsync(
+                requestFreshLocation: requestFreshLocation,
+                bypassLocationCache: bypassLocationCache
+            )
         }
     }
 
-    func loadNearbyAsync() async {
+    func loadNearbyAsync(
+        requestFreshLocation: Bool = false,
+        bypassLocationCache: Bool = false
+    ) async {
         let currentFilter = activeFilter
-        let currentLocality = selectedLocality?.name
-        let searchCenter: CLLocationCoordinate2D = {
-            if let localityCoord = selectedLocality?.coordinate {
-                return localityCoord
-            }
-            if locationService.isInsideChennai, let userCoord = locationService.currentLocation?.coordinate {
-                return userCoord
-            }
-            return ChennaiServiceArea.shared.defaultCenter
-        }()
+        let currentLocality = selectedLocality
 
         nearbyState = .loading
 
+        if requestFreshLocation && currentLocality == nil {
+            await acquireFreshLocationIfPossible(bypassCache: bypassLocationCache)
+            if Task.isCancelled { return }
+        }
+
+        let resolution = resolveSearchCenter(for: currentLocality)
+        isUsingFallbackLocationCenter = resolution.usingFallback
+        locationFallbackReason = resolution.reason
+        distanceOrigin = resolution.origin
+        if !resolution.usingFallback || resolution.reason != .locationUnavailable {
+            locationStatusMessage = nil
+        }
+
         do {
             let results = try await placesRepository.nearbyPlaces(
-                center: searchCenter,
+                center: resolution.coordinate,
                 filter: currentFilter,
-                locality: currentLocality
+                locality: currentLocality?.name
             )
             guard !Task.isCancelled else { return }
             nearbyState = results.isEmpty ? .empty : .loaded(results)
@@ -116,6 +189,79 @@ final class ExploreViewModel {
         } catch {
             guard !Task.isCancelled else { return }
             nearbyState = .error(error.localizedDescription)
+        }
+    }
+
+    private func shouldTriggerLoadOnAppear() -> Bool {
+        let currentStatus = locationService.authorizationStatus
+        if !hasAttemptedInitialLoad {
+            hasAttemptedInitialLoad = true
+            lastHandledAuthorizationStatus = currentStatus
+            return true
+        }
+
+        // If permission transitioned to authorized while away (e.g. via Settings),
+        // acquire a fresh GPS fix once without re-requesting on normal tab switches.
+        if selectedLocality == nil,
+           lastHandledAuthorizationStatus != .authorized,
+           currentStatus == .authorized {
+            lastHandledAuthorizationStatus = currentStatus
+            return true
+        }
+
+        lastHandledAuthorizationStatus = currentStatus
+        return false
+    }
+
+    private func acquireFreshLocationIfPossible(bypassCache: Bool = false) async {
+        let status = locationService.authorizationStatus
+        lastHandledAuthorizationStatus = status
+
+        switch status {
+        case .notDetermined, .authorized:
+            do {
+                _ = try await locationService.requestCurrentLocation(bypassCache: bypassCache)
+                lastHandledAuthorizationStatus = locationService.authorizationStatus
+                locationStatusMessage = nil
+            } catch is CancellationError {
+                return
+            } catch AppError.locationDenied {
+                lastHandledAuthorizationStatus = locationService.authorizationStatus
+                locationStatusMessage = nil
+            } catch {
+                lastHandledAuthorizationStatus = locationService.authorizationStatus
+                locationStatusMessage = (error as? AppError)?.errorDescription ?? AppError.locationUnavailable.errorDescription
+            }
+        case .denied, .restricted:
+            locationStatusMessage = nil
+        }
+    }
+
+    private func resolveSearchCenter(
+        for locality: ChennaiLocality?
+    ) -> (
+        coordinate: CLLocationCoordinate2D,
+        usingFallback: Bool,
+        reason: ExploreLocationFallbackReason?,
+        origin: ExploreDistanceOrigin
+    ) {
+        if let locality {
+            return (locality.coordinate, false, nil, .locality(locality.name))
+        }
+
+        switch locationService.authorizationStatus {
+        case .denied, .restricted:
+            return (ChennaiServiceArea.shared.defaultCenter, true, .permissionDenied, .centralChennaiFallback)
+        case .authorized:
+            if locationService.isInsideChennai, let userCoord = locationService.currentLocation?.coordinate {
+                return (userCoord, false, nil, .liveGPS)
+            }
+            if locationService.currentLocation != nil && !locationService.isInsideChennai {
+                return (ChennaiServiceArea.shared.defaultCenter, true, .outsideChennai, .centralChennaiFallback)
+            }
+            return (ChennaiServiceArea.shared.defaultCenter, true, .locationUnavailable, .centralChennaiFallback)
+        case .notDetermined:
+            return (ChennaiServiceArea.shared.defaultCenter, true, .locationUnavailable, .centralChennaiFallback)
         }
     }
 

@@ -1,0 +1,13 @@
+// Shared non-secret Xcode build configuration for the Raaha target.
+// Optionally includes local gitignored developer settings from Config/Secrets.xcconfig
+// so CI and clean checkouts build cleanly when Secrets.xcconfig is absent.
+//
+// Do NOT place credentials or API keys in this file.
+// Expected optional overrides in Config/Secrets.xcconfig (see Config/Secrets.example.xcconfig):
+//   RAAHA_SUPABASE_URL
+//   RAAHA_SUPABASE_ANON_KEY
+//   RAAHA_PLACES_PROXY_FUNCTION
+
+RAAHA_PLACES_PROXY_FUNCTION = places-proxy
+
+#include? "Secrets.xcconfig"

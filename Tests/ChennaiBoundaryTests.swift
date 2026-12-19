@@ -22,7 +22,17 @@ final class ChennaiBoundaryTests: XCTestCase {
             ("Tambaram", CLLocationCoordinate2D(latitude: 12.9249, longitude: 80.1000)),
             ("Sholinganallur", CLLocationCoordinate2D(latitude: 12.9010, longitude: 80.2279)),
             ("Nungambakkam", CLLocationCoordinate2D(latitude: 13.0594, longitude: 80.2425)),
-            ("Alwarpet", CLLocationCoordinate2D(latitude: 13.0339, longitude: 80.2530))
+            ("Alwarpet", CLLocationCoordinate2D(latitude: 13.0339, longitude: 80.2530)),
+            ("Sriperumbudur", CLLocationCoordinate2D(latitude: 12.96661, longitude: 79.94581)),
+            ("SRM IST, Kattankulathur", CLLocationCoordinate2D(latitude: 12.82344, longitude: 80.04504)),
+            ("Potheri", CLLocationCoordinate2D(latitude: 12.81833, longitude: 80.03842)),
+            ("Guduvanchery", CLLocationCoordinate2D(latitude: 12.84395, longitude: 80.06068)),
+            ("Maraimalai Nagar", CLLocationCoordinate2D(latitude: 12.79582, longitude: 80.02691)),
+            ("Singaperumal Koil", CLLocationCoordinate2D(latitude: 12.76120, longitude: 80.00407)),
+            ("Chengalpattu", CLLocationCoordinate2D(latitude: 12.68409, longitude: 79.98364)),
+            ("Chengalpattu (southern corridor)", CLLocationCoordinate2D(latitude: 12.6819, longitude: 79.9888)),
+            ("Perungalathur", CLLocationCoordinate2D(latitude: 12.90525, longitude: 80.08833)),
+            ("Vandalur", CLLocationCoordinate2D(latitude: 12.89215, longitude: 80.08296))
         ]
 
         for (name, coord) in chennaiLocalities {
@@ -44,6 +54,9 @@ final class ChennaiBoundaryTests: XCTestCase {
             ("San Francisco, CA, USA", CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)),
             // CRITICAL REQUIREMENT: Mahabalipuram is explicitly excluded from Chennai service boundary
             ("Mahabalipuram / Mamallapuram", CLLocationCoordinate2D(latitude: 12.6269, longitude: 80.1927)),
+            ("Mahabalipuram (OSM town center)", CLLocationCoordinate2D(latitude: 12.61960, longitude: 80.19365)),
+            ("Thiruporur", CLLocationCoordinate2D(latitude: 12.72586, longitude: 80.18952)),
+            ("Thirukazhukundram", CLLocationCoordinate2D(latitude: 12.60212, longitude: 80.05915)),
             // Major Indian cities outside Chennai
             ("Bangalore, Karnataka", CLLocationCoordinate2D(latitude: 12.9716, longitude: 77.5946)),
             ("New Delhi", CLLocationCoordinate2D(latitude: 28.6139, longitude: 77.2090)),
@@ -52,7 +65,6 @@ final class ChennaiBoundaryTests: XCTestCase {
             ("Kolkata, West Bengal", CLLocationCoordinate2D(latitude: 22.5726, longitude: 88.3639)),
             // Nearby Tamil Nadu towns outside Chennai
             ("Pondicherry / Puducherry", CLLocationCoordinate2D(latitude: 11.9416, longitude: 79.8083)),
-            ("Chengalpattu", CLLocationCoordinate2D(latitude: 12.6819, longitude: 79.9888)),
             ("Kanchipuram", CLLocationCoordinate2D(latitude: 12.8342, longitude: 79.7036)),
             // International cities
             ("London, UK", CLLocationCoordinate2D(latitude: 51.5074, longitude: -0.1278)),
@@ -135,8 +147,102 @@ final class ChennaiBoundaryTests: XCTestCase {
 
     func testBoundingBoxEfficiency() {
         let serviceArea = ChennaiServiceArea.shared
+        XCTAssertEqual(serviceArea.polygon.count, 39, "Approved service area must have 39 vertices")
+        XCTAssertEqual(serviceArea.boundingBox.minLat, 12.65200, accuracy: 1e-9)
+        XCTAssertEqual(serviceArea.boundingBox.maxLat, 13.23360, accuracy: 1e-9)
+        XCTAssertEqual(serviceArea.boundingBox.minLon, 79.90500, accuracy: 1e-9)
+        XCTAssertEqual(serviceArea.boundingBox.maxLon, 80.33450, accuracy: 1e-9)
+
         XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 0, longitude: 0)), "Null island rejected")
         XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: -80, longitude: 80)), "Antarctica rejected")
         XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 48.8566, longitude: 2.3522)), "Paris, France rejected")
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: .nan, longitude: 80.2)))
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: 13.0, longitude: .infinity)))
+    }
+
+    func testExploreMockPlacesRemainInsideServiceArea() {
+        let serviceArea = ChennaiServiceArea.shared
+        for place in ExploreMockData.allPlaces {
+            XCTAssertTrue(
+                serviceArea.validate(place: place),
+                "Existing Explore mock place '\(place.name)' must stay inside service area"
+            )
+        }
+    }
+
+    func testDeterministicBoundaryInclusiveVerticesAndEdges() {
+        let serviceArea = ChennaiServiceArea.shared
+        let polygon = serviceArea.polygon
+        XCTAssertEqual(polygon.count, 39)
+
+        // All 39 vertices must be deterministically inside
+        for (idx, vertex) in polygon.enumerated() {
+            XCTAssertTrue(serviceArea.contains(coordinate: vertex), "Vertex \(idx) must be inside")
+        }
+
+        // 195 interpolated edge points (5 fractions across 39 edges) must all be inside
+        let fractions: [Double] = [0.25, 0.3, 0.5, 0.7, 1.0 / 3.0]
+        var testedEdgePoints = 0
+        for i in 0..<polygon.count {
+            let a = polygon[i]
+            let b = polygon[(i + 1) % polygon.count]
+            for t in fractions {
+                let point = CLLocationCoordinate2D(
+                    latitude: a.latitude + (b.latitude - a.latitude) * t,
+                    longitude: a.longitude + (b.longitude - a.longitude) * t
+                )
+                XCTAssertTrue(
+                    serviceArea.contains(coordinate: point),
+                    "Edge \(i) at t=\(t) must be boundary-inclusive"
+                )
+                testedEdgePoints += 1
+            }
+
+            // Test immediate 1e-11° inward vs 2e-9° outward normal offsets from edge midpoint
+            let mid = CLLocationCoordinate2D(
+                latitude: (a.latitude + b.latitude) * 0.5,
+                longitude: (a.longitude + b.longitude) * 0.5
+            )
+            let dLat = b.latitude - a.latitude
+            let dLon = b.longitude - a.longitude
+            let len = hypot(dLat, dLon)
+            let normalA = CLLocationCoordinate2D(latitude: -dLon / len, longitude: dLat / len)
+            let probe = CLLocationCoordinate2D(
+                latitude: mid.latitude + 1e-5 * normalA.latitude,
+                longitude: mid.longitude + 1e-5 * normalA.longitude
+            )
+            let sign: Double = serviceArea.contains(coordinate: probe) ? 1.0 : -1.0
+            let inwardPoint = CLLocationCoordinate2D(
+                latitude: mid.latitude + sign * 1e-11 * normalA.latitude,
+                longitude: mid.longitude + sign * 1e-11 * normalA.longitude
+            )
+            let outwardPoint = CLLocationCoordinate2D(
+                latitude: mid.latitude - sign * 2e-9 * normalA.latitude,
+                longitude: mid.longitude - sign * 2e-9 * normalA.longitude
+            )
+            XCTAssertTrue(serviceArea.contains(coordinate: inwardPoint), "1e-11 deg inward on edge \(i) must be inside")
+            XCTAssertFalse(serviceArea.contains(coordinate: outwardPoint), "2e-9 deg outward on edge \(i) must be outside")
+        }
+        XCTAssertEqual(testedEdgePoints, 195)
+    }
+
+    func testBoundingBoxPaddingToleranceAtExtrema() {
+        let serviceArea = ChennaiServiceArea.shared
+        let maxLatVertex = CLLocationCoordinate2D(latitude: 13.23360, longitude: 80.33450) // E17 (maxLat, maxLon)
+        let minLatVertex = CLLocationCoordinate2D(latitude: 12.65200, longitude: 79.99000) // S1 (minLat)
+        let minLonVertex = CLLocationCoordinate2D(latitude: 12.90000, longitude: 79.90500) // W2 (minLon)
+
+        // Points ~5e-10° outside the extrema must pass both the ±1e-9° padded BBox and segment tolerance
+        XCTAssertTrue(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: maxLatVertex.latitude + 5e-10, longitude: maxLatVertex.longitude)))
+        XCTAssertTrue(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: minLatVertex.latitude - 5e-10, longitude: minLatVertex.longitude)))
+        XCTAssertTrue(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: minLonVertex.latitude, longitude: minLonVertex.longitude - 5e-10)))
+
+        // Points ~2e-9° outside those extrema must be rejected
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: maxLatVertex.latitude + 2e-9, longitude: maxLatVertex.longitude)))
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: minLatVertex.latitude - 2e-9, longitude: minLatVertex.longitude)))
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: minLonVertex.latitude, longitude: minLonVertex.longitude - 2e-9)))
+
+        // Diagonal offset (8e-10°, 8e-10°) lies inside the padded BBox but > 1e-9° (hypot ≈ 1.131e-9°) from E17
+        XCTAssertFalse(serviceArea.contains(coordinate: CLLocationCoordinate2D(latitude: maxLatVertex.latitude + 8e-10, longitude: maxLatVertex.longitude + 8e-10)))
     }
 }

@@ -13,6 +13,11 @@ import Foundation
 actor GooglePlacesRepository: PlacesRepository {
     private let proxyClient: PlacesProxyClientProtocol
     private let defaultNearbyRadiusMeters: CLLocationDistance
+    private let maxStoredTokenCount = 200
+    /// Ephemeral capability tokens minted by Nearby responses (`placeId -> HMAC token`).
+    /// Retained strictly in memory (FIFO-bounded), never storing Google Places business content.
+    private var detailsTokensByPlaceID: [String: String] = [:]
+    private var detailsTokenOrder: [String] = []
 
     static let deferredSearchMessage =
         "Live Chennai keyword search and autocomplete are paused pending service-area policy clearance. Explore Nearby Spots and Chennai Localities below."
@@ -45,9 +50,19 @@ actor GooglePlacesRepository: PlacesRepository {
             filter: filter
         )
 
-        return response.places.compactMap { dto in
-            GooglePlacesMapper.mapToExplorePlace(dto, distanceOrigin: anchor)
+        var mappedPlaces: [ExplorePlace] = []
+        mappedPlaces.reserveCapacity(response.places.count)
+        for dto in response.places {
+            guard let place = GooglePlacesMapper.mapToExplorePlace(dto, distanceOrigin: anchor) else {
+                continue
+            }
+            if let token = dto.detailsToken?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !token.isEmpty {
+                storeDetailsToken(token, for: place.id)
+            }
+            mappedPlaces.append(place)
         }
+        return mappedPlaces
     }
 
     func autocomplete(
@@ -86,11 +101,20 @@ actor GooglePlacesRepository: PlacesRepository {
         id: String,
         sessionToken: String?
     ) async throws -> ExplorePlace {
-        let response = try await proxyClient.fetchDetails(placeId: id)
-        guard let place = GooglePlacesMapper.mapToExplorePlace(response.place) else {
-            throw AppError.outsideServiceArea
+        let trimmedID = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let detailsToken = detailsTokensByPlaceID[trimmedID], !detailsToken.isEmpty else {
+            throw AppError.unauthorized
         }
-        return place
+        do {
+            let response = try await proxyClient.fetchDetails(placeId: trimmedID, detailsToken: detailsToken)
+            guard let place = GooglePlacesMapper.mapToExplorePlace(response.place) else {
+                throw AppError.outsideServiceArea
+            }
+            return place
+        } catch AppError.unauthorized {
+            removeDetailsToken(for: trimmedID)
+            throw AppError.unauthorized
+        }
     }
 
     func placeDetails(id: String) async throws -> ExplorePlace {
@@ -100,5 +124,22 @@ actor GooglePlacesRepository: PlacesRepository {
     /// Google Places content (names, hours, ratings, photos) cannot be cached across requests.
     func cachedPlace(id: String) async -> ExplorePlace? {
         nil
+    }
+
+    private func storeDetailsToken(_ token: String, for placeID: String) {
+        if detailsTokensByPlaceID[placeID] == nil {
+            detailsTokenOrder.append(placeID)
+        }
+        detailsTokensByPlaceID[placeID] = token
+
+        while detailsTokenOrder.count > maxStoredTokenCount {
+            let oldest = detailsTokenOrder.removeFirst()
+            detailsTokensByPlaceID.removeValue(forKey: oldest)
+        }
+    }
+
+    private func removeDetailsToken(for placeID: String) {
+        detailsTokensByPlaceID.removeValue(forKey: placeID)
+        detailsTokenOrder.removeAll { $0 == placeID }
     }
 }

@@ -14,7 +14,9 @@ struct PlacesProxyRequestDTO: Encodable, Sendable {
     let radiusMeters: Double?
     let filter: String?
     let placeId: String?
+    let detailsToken: String?
     let photoName: String?
+    let photoToken: String?
     let maxWidthPx: Int?
 
     static func nearby(
@@ -28,31 +30,37 @@ struct PlacesProxyRequestDTO: Encodable, Sendable {
             radiusMeters: radiusMeters,
             filter: filter.rawValue,
             placeId: nil,
+            detailsToken: nil,
             photoName: nil,
+            photoToken: nil,
             maxWidthPx: nil
         )
     }
 
-    static func details(placeId: String) -> PlacesProxyRequestDTO {
+    static func details(placeId: String, detailsToken: String? = nil) -> PlacesProxyRequestDTO {
         PlacesProxyRequestDTO(
             action: "details",
             center: nil,
             radiusMeters: nil,
             filter: nil,
             placeId: placeId,
+            detailsToken: detailsToken,
             photoName: nil,
+            photoToken: nil,
             maxWidthPx: nil
         )
     }
 
-    static func photo(photoName: String, maxWidthPx: Int) -> PlacesProxyRequestDTO {
+    static func photo(photoName: String, maxWidthPx: Int, photoToken: String? = nil) -> PlacesProxyRequestDTO {
         PlacesProxyRequestDTO(
             action: "photo",
             center: nil,
             radiusMeters: nil,
             filter: nil,
             placeId: nil,
+            detailsToken: nil,
             photoName: photoName,
+            photoToken: photoToken,
             maxWidthPx: maxWidthPx
         )
     }
@@ -78,9 +86,24 @@ struct PlaceAuthorAttributionDTO: Decodable, Sendable {
 
 struct PlacePhotoDTO: Decodable, Sendable {
     let name: String
+    let photoToken: String?
     let googleMapsUri: String?
     let flagContentUri: String?
     let authorAttributions: [PlaceAuthorAttributionDTO]?
+
+    init(
+        name: String,
+        photoToken: String? = nil,
+        googleMapsUri: String? = nil,
+        flagContentUri: String? = nil,
+        authorAttributions: [PlaceAuthorAttributionDTO]? = nil
+    ) {
+        self.name = name
+        self.photoToken = photoToken
+        self.googleMapsUri = googleMapsUri
+        self.flagContentUri = flagContentUri
+        self.authorAttributions = authorAttributions
+    }
 }
 
 struct PlaceDTO: Decodable, Sendable {
@@ -94,6 +117,7 @@ struct PlaceDTO: Decodable, Sendable {
     let longitude: Double
     let businessStatus: String?
     let googleMapsUri: String?
+    let detailsToken: String?
     let rating: Double?
     let reviewCount: Int?
     let openNow: Bool?
@@ -101,6 +125,46 @@ struct PlaceDTO: Decodable, Sendable {
     let phoneNumber: String?
     let websiteUrl: String?
     let photo: PlacePhotoDTO?
+
+    init(
+        id: String,
+        name: String,
+        primaryType: String? = nil,
+        types: [String]? = nil,
+        address: String? = nil,
+        locality: String? = nil,
+        latitude: Double,
+        longitude: Double,
+        businessStatus: String? = nil,
+        googleMapsUri: String? = nil,
+        detailsToken: String? = nil,
+        rating: Double? = nil,
+        reviewCount: Int? = nil,
+        openNow: Bool? = nil,
+        weekdayHours: [String]? = nil,
+        phoneNumber: String? = nil,
+        websiteUrl: String? = nil,
+        photo: PlacePhotoDTO? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.primaryType = primaryType
+        self.types = types
+        self.address = address
+        self.locality = locality
+        self.latitude = latitude
+        self.longitude = longitude
+        self.businessStatus = businessStatus
+        self.googleMapsUri = googleMapsUri
+        self.detailsToken = detailsToken
+        self.rating = rating
+        self.reviewCount = reviewCount
+        self.openNow = openNow
+        self.weekdayHours = weekdayHours
+        self.phoneNumber = phoneNumber
+        self.websiteUrl = websiteUrl
+        self.photo = photo
+    }
 }
 
 struct PlacesNearbyResponseDTO: Decodable, Sendable {
@@ -120,15 +184,22 @@ enum GooglePlacesMapper {
         "mamallapuram",
         "pondicherry",
         "puducherry",
-        "sriperumbudur",
         "thiruporur",
-        "kanchipuram",
+        "thirukazhukundram",
         "vellore",
         "bengaluru",
         "bangalore",
         "hyderabad",
         "coimbatore",
         "madurai",
+    ]
+
+    /// External towns matched strictly on structured `dto.locality`, never against
+    /// `dto.address`, so district mentions (e.g. Kanchipuram District in Sriperumbudur/Oragadam)
+    /// do not exclude valid service-area results.
+    private static let excludedLocalityOnlyTokens: [String] = [
+        "kanchipuram",
+        "kancheepuram",
     ]
 
     /// Strict resource-name validation matching Google Places API (New):
@@ -148,6 +219,10 @@ enum GooglePlacesMapper {
     static func isExcludedByAdministrativeText(_ dto: PlaceDTO) -> Bool {
         let localityLower = (dto.locality ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let addressLower = (dto.address ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        if excludedLocalityOnlyTokens.contains(localityLower) {
+            return true
+        }
 
         for town in excludedTownTokens {
             if localityLower == town {
@@ -235,7 +310,9 @@ enum GooglePlacesMapper {
             tags: readableTags,
             source: .googlePlaces,
             googleMapsURL: dto.googleMapsUri.flatMap(URL.init(string:)),
-            photoAttribution: attribution
+            photoAttribution: attribution,
+            detailsToken: dto.detailsToken,
+            photoToken: validPhotoRef != nil ? dto.photo?.photoToken : nil
         )
     }
 

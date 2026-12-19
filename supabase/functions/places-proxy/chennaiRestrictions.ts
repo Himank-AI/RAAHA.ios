@@ -1,4 +1,4 @@
-// Canonical 17-vertex Chennai Metropolitan Area geometry matching
+// Canonical 39-vertex Chennai Service Area geometry matching
 // `Raaha/Features/Explore/ChennaiServiceArea.swift`.
 // Edges are linear segments in (latitude, longitude) degree coordinate space.
 
@@ -13,33 +13,56 @@ export const CHENNAI_DEFAULT_CENTER: LatLng = {
 };
 
 export const CHENNAI_BOUNDING_BOX = {
-  minLat: 12.8300,
-  maxLat: 13.2800,
-  minLon: 80.0200,
-  maxLon: 80.3350,
+  minLat: 12.65200,
+  maxLat: 13.23360,
+  minLon: 79.90500,
+  maxLon: 80.33450,
 } as const;
 
 export const CHENNAI_BOUNDARY_POLYGON: ReadonlyArray<LatLng> = [
-  { latitude: 13.2600, longitude: 80.3350 }, // Ennore Port / North Coast
-  { latitude: 13.2800, longitude: 80.2600 }, // Minjur North
-  { latitude: 13.2300, longitude: 80.1500 }, // Sholavaram / Red Hills North
-  { latitude: 13.1800, longitude: 80.1200 }, // Puzhal / Ambattur North
-  { latitude: 13.1200, longitude: 80.0600 }, // Avadi / Pattabiram
-  { latitude: 13.0500, longitude: 80.0200 }, // Poonamallee West
-  { latitude: 12.9800, longitude: 80.0500 }, // Kundrathur
-  { latitude: 12.9200, longitude: 80.0700 }, // Tambaram West
-  { latitude: 12.8700, longitude: 80.0700 }, // Vandalur South-West
-  { latitude: 12.8300, longitude: 80.1000 }, // Southern Boundary West
-  { latitude: 12.8300, longitude: 80.2200 }, // Kelambakkam / Siruseri border
-  { latitude: 12.8300, longitude: 80.2600 }, // Muttukadu / Kovalam coast border
-  { latitude: 12.9000, longitude: 80.2650 }, // Sholinganallur East Coast
-  { latitude: 12.9900, longitude: 80.2750 }, // Thiruvanmiyur Coast
-  { latitude: 13.0600, longitude: 80.2900 }, // Marina Beach Coast
-  { latitude: 13.1200, longitude: 80.3050 }, // Royapuram / Kasimedu Coast
-  { latitude: 13.1800, longitude: 80.3150 }, // Tiruvottiyur Coast
+  { latitude: 13.23360, longitude: 80.33450 }, // E17: NE corner, just north of Kortallaiyar River mouth / Ennore Creek
+  { latitude: 13.16409, longitude: 80.31326 }, // E16: coast off Thiruvottiyur
+  { latitude: 13.14189, longitude: 80.30278 }, // E15: coast off Kasimedu / Cherian Nagar
+  { latitude: 13.13425, longitude: 80.30159 }, // E14: coast, Chennai Port approaches
+  { latitude: 13.13017, longitude: 80.30640 }, // E13: Chennai Port breakwater envelope
+  { latitude: 13.12860, longitude: 80.30308 }, // E12: Chennai Port breakwater envelope
+  { latitude: 13.11673, longitude: 80.30494 }, // E11: coast off Royapuram
+  { latitude: 13.10216, longitude: 80.30087 }, // E10: coast off Chennai Harbour
+  { latitude: 13.09798, longitude: 80.30636 }, // E9: Chennai Harbour east mole
+  { latitude: 13.09107, longitude: 80.30330 }, // E8: coast off Parry's Corner / harbour
+  { latitude: 13.08982, longitude: 80.29909 }, // E7: north end of Marina Beach
+  { latitude: 13.05244, longitude: 80.28751 }, // E6: Marina Beach off Mattankuppam / Mylapore
+  { latitude: 12.93619, longitude: 80.26242 }, // E5: coast off Neelankarai
+  { latitude: 12.84224, longitude: 80.25124 }, // E4: ECR coast off Kanathur
+  { latitude: 12.81155, longitude: 80.25097 }, // E3: ECR coast off Muttukaadu / Padur
+  { latitude: 12.78362, longitude: 80.25815 }, // E2: Kovalam Point
+  { latitude: 12.76189, longitude: 80.25157 }, // E1: SE corner, coast south of Kovalam
+  { latitude: 12.76200, longitude: 80.21500 }, // S6: south edge, ~3 km south of Thaiyur / Kelambakkam
+  { latitude: 12.75700, longitude: 80.18000 }, // S5: south edge, north of Thiruporur
+  { latitude: 12.74499, longitude: 80.10984 }, // S4: ON Nellikuppam Road (MDR598)
+  { latitude: 12.71700, longitude: 80.04000 }, // S3: south of Mahindra World City / Singaperumal Koil
+  { latitude: 12.68681, longitude: 80.02426 }, // S2: ON Chengalpattu–Thiruporur Road (MDR581)
+  { latitude: 12.65200, longitude: 79.99000 }, // S1: south of Chengalpattu town
+  { latitude: 12.65822, longitude: 79.95930 }, // W7: ON Grand Southern Trunk Road NH32, SW of Chengalpattu
+  { latitude: 12.71500, longitude: 79.93500 }, // W6: west edge, west of Paranur / Chengalpattu
+  { latitude: 12.75701, longitude: 79.92369 }, // W5: ON Chengalpattu–Kancheepuram Hwy (NH132B) at Devanur
+  { latitude: 12.80000, longitude: 79.91200 }, // W4: west edge, west of Senthamangalam
+  { latitude: 12.84169, longitude: 79.90504 }, // W3: ON Oragadam–Walajabad Road (SH48), west of Oragadam industrial area
+  { latitude: 12.90000, longitude: 79.90500 }, // W2: west edge, west of Palnellore
+  { latitude: 12.93966, longitude: 79.91526 }, // W1: ON NH48, west of Sriperumbudur
+  { latitude: 13.03500, longitude: 79.91500 }, // N9: NW corner, NW of Sriperumbudur
+  { latitude: 13.07000, longitude: 79.95000 }, // N8: NW edge, north of NH48 near Papparambakkam
+  { latitude: 13.10034, longitude: 79.97506 }, // N7: ON Cooum River
+  { latitude: 13.14500, longitude: 80.01200 }, // N6: NW edge, west of Veppampattu / Thirunindravur
+  { latitude: 13.15000, longitude: 80.08200 }, // N5: north edge, north of Avadi / Pattabiram
+  { latitude: 13.17500, longitude: 80.14000 }, // N4: north edge, north of Ambattur–Red Hills
+  { latitude: 13.18425, longitude: 80.19218 }, // N3: ON Grand Northern Trunk Road NH16 near Red Hills / Puzhal
+  { latitude: 13.22000, longitude: 80.24500 }, // N2: north edge, north of Manali
+  { latitude: 13.22622, longitude: 80.27287 }, // N1: ON Kortallaiyar River, Ennore Creek loop
 ];
 
 const EARTH_RADIUS_METERS = 6_371_008.8;
+const BOUNDARY_TOLERANCE_DEGREES = 1e-9;
 const SAFETY_MARGIN_METERS = 100;
 const MINIMUM_VIABLE_RADIUS_METERS = 100;
 const DEFAULT_NEARBY_RADIUS_METERS = 5000;
@@ -63,20 +86,41 @@ export function haversineMeters(a: LatLng, b: LatLng): number {
   return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(clamped));
 }
 
+function isPointOnLinearSegmentDeg(point: LatLng, a: LatLng, b: LatLng): boolean {
+  const dLat = b.latitude - a.latitude;
+  const dLon = b.longitude - a.longitude;
+  const denom = dLat * dLat + dLon * dLon;
+  let projLat = a.latitude;
+  let projLon = a.longitude;
+  if (denom > 0) {
+    const rawT = ((point.latitude - a.latitude) * dLat + (point.longitude - a.longitude) * dLon) / denom;
+    const t = Math.min(1, Math.max(0, rawT));
+    projLat += t * dLat;
+    projLon += t * dLon;
+  }
+  return Math.hypot(point.latitude - projLat, point.longitude - projLon) <= BOUNDARY_TOLERANCE_DEGREES;
+}
+
 export function containsCoordinateInChennaiPolygon(point: LatLng): boolean {
   if (
     !Number.isFinite(point.latitude) ||
     !Number.isFinite(point.longitude) ||
-    point.latitude < CHENNAI_BOUNDING_BOX.minLat ||
-    point.latitude > CHENNAI_BOUNDING_BOX.maxLat ||
-    point.longitude < CHENNAI_BOUNDING_BOX.minLon ||
-    point.longitude > CHENNAI_BOUNDING_BOX.maxLon
+    point.latitude < CHENNAI_BOUNDING_BOX.minLat - BOUNDARY_TOLERANCE_DEGREES ||
+    point.latitude > CHENNAI_BOUNDING_BOX.maxLat + BOUNDARY_TOLERANCE_DEGREES ||
+    point.longitude < CHENNAI_BOUNDING_BOX.minLon - BOUNDARY_TOLERANCE_DEGREES ||
+    point.longitude > CHENNAI_BOUNDING_BOX.maxLon + BOUNDARY_TOLERANCE_DEGREES
   ) {
     return false;
   }
 
-  let inside = false;
   const count = CHENNAI_BOUNDARY_POLYGON.length;
+  for (let i = 0; i < count; i++) {
+    if (isPointOnLinearSegmentDeg(point, CHENNAI_BOUNDARY_POLYGON[i], CHENNAI_BOUNDARY_POLYGON[(i + 1) % count])) {
+      return true;
+    }
+  }
+
+  let inside = false;
   let j = count - 1;
   for (let i = 0; i < count; i++) {
     const pi = CHENNAI_BOUNDARY_POLYGON[i];
@@ -178,7 +222,7 @@ function minimumBoundaryClearanceMeters(anchor: LatLng): number {
 }
 
 /**
- * Computes a conservative safe circle radius inside the canonical 17-edge
+ * Computes a conservative safe circle radius inside the canonical 39-edge
  * polygon and bounding edges without moving `anchor`.
  * Returns `null` if `anchor` is outside Chennai or `< 100 m` safe radius.
  */
@@ -217,9 +261,8 @@ const EXCLUDED_EXTERNAL_TOWNS = [
   "mamallapuram",
   "pondicherry",
   "puducherry",
-  "sriperumbudur",
   "thiruporur",
-  "kanchipuram",
+  "thirukazhukundram",
   "vellore",
   "bengaluru",
   "bangalore",
@@ -228,10 +271,22 @@ const EXCLUDED_EXTERNAL_TOWNS = [
   "madurai",
 ] as const;
 
+const EXCLUDED_LOCALITY_ONLY_TOWNS = [
+  "kanchipuram",
+  "kancheepuram",
+] as const;
+
+const STRUCTURED_LOCALITY_COMPONENT_TYPES = new Set([
+  "locality",
+  "sublocality",
+  "sublocality_level_1",
+  "postal_town",
+]);
+
 /**
  * Non-coordinate administrative check (never runs point-in-polygon on Google
  * coordinates; preserves Chengalpattu/Tiruvallur/Kanchipuram CMA hubs like
- * Tambaram & Sholinganallur).
+ * Tambaram, Sholinganallur, Sriperumbudur, and Oragadam).
  */
 export function isExcludedByAdministrativeMetadata(
   addressComponents: AddressComponentLike[] | undefined,
@@ -253,15 +308,17 @@ export function isExcludedByAdministrativeMetadata(
     ) {
       return true;
     }
-    if (
-      (types.includes("locality") ||
-        types.includes("sublocality") ||
-        types.includes("postal_town")) &&
-      EXCLUDED_EXTERNAL_TOWNS.some(
-        (town) => longLower === town || shortLower === town,
-      )
-    ) {
-      return true;
+    if (types.some((t) => STRUCTURED_LOCALITY_COMPONENT_TYPES.has(t))) {
+      const matchesExcluded =
+        EXCLUDED_EXTERNAL_TOWNS.some(
+          (town) => longLower === town || shortLower === town,
+        ) ||
+        EXCLUDED_LOCALITY_ONLY_TOWNS.some(
+          (town) => longLower === town || shortLower === town,
+        );
+      if (matchesExcluded) {
+        return true;
+      }
     }
   }
 

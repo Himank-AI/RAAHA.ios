@@ -1,0 +1,13 @@
+# Supabase CLI project configuration for RAAHA local Docker stack & Edge Functions.
+# Local settings only (`supabase start`); production remote settings are unaffected unless pushed.
+
+project_id = "raaha-local"
+
+[auth]
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+# Explicitly keeps gateway JWT verification enabled so only signed user/anonymous
+# session JWTs can invoke protected Edge Functions.
+[functions.places-proxy]
+verify_jwt = true

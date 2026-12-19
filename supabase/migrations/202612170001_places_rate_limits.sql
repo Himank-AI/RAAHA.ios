@@ -46,6 +46,9 @@ DECLARE
     v_daily_start TIMESTAMPTZ;
     v_retry INT;
 BEGIN
+    -- Abort any stalled rate-limit statement server-side before the 3,000 ms Edge timeout.
+    PERFORM set_config('statement_timeout', '2500', true);
+
     IF p_bucket_key IS NULL OR length(trim(p_bucket_key)) = 0 OR p_daily_key IS NULL OR length(trim(p_daily_key)) = 0 THEN
         RETURN QUERY SELECT FALSE, 0, GREATEST(p_window_seconds, 1), 'invalid_bucket'::TEXT;
         RETURN;

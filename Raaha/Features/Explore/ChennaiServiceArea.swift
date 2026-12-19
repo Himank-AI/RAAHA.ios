@@ -75,28 +75,50 @@ public struct ChennaiServiceArea: Sendable {
         )
     }
 
-    /// Approved Chennai Metropolitan Area polygon boundary vertices (ordered clockwise).
-    /// Encompasses GCC & CMA limits: Ennore (N), Minjur (N), Red Hills (NW), Avadi (W),
-    /// Poonamallee (W), Kundrathur (SW), Tambaram (SW), Vandalur / Kelambakkam border (S),
-    /// Kovalam / Muttukadu inlet (SE), and the Bay of Bengal coastline (E).
+    /// Approved Chennai Service Area polygon boundary vertices (39 vertices, ordered clockwise).
+    /// Encompasses GCC, CMA & southern/western transit corridors: Ennore Creek (N), Red Hills / Avadi (NW),
+    /// Sriperumbudur / Oragadam (W), Singaperumal Koil / Chengalpattu (SW/S),
+    /// Kovalam / Kelambakkam (SE), and the Bay of Bengal coastline (E).
     private static let chennaiBoundaryPolygon: [CLLocationCoordinate2D] = [
-        CLLocationCoordinate2D(latitude: 13.2600, longitude: 80.3350), // Ennore Port / North Coast
-        CLLocationCoordinate2D(latitude: 13.2800, longitude: 80.2600), // Minjur North
-        CLLocationCoordinate2D(latitude: 13.2300, longitude: 80.1500), // Sholavaram / Red Hills North
-        CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.1200), // Puzhal / Ambattur North
-        CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.0600), // Avadi / Pattabiram
-        CLLocationCoordinate2D(latitude: 13.0500, longitude: 80.0200), // Poonamallee West
-        CLLocationCoordinate2D(latitude: 12.9800, longitude: 80.0500), // Kundrathur
-        CLLocationCoordinate2D(latitude: 12.9200, longitude: 80.0700), // Tambaram West
-        CLLocationCoordinate2D(latitude: 12.8700, longitude: 80.0700), // Vandalur South-West
-        CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.1000), // Southern Boundary West
-        CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2200), // Kelambakkam / Siruseri border
-        CLLocationCoordinate2D(latitude: 12.8300, longitude: 80.2600), // Muttukadu / Kovalam coast border
-        CLLocationCoordinate2D(latitude: 12.9000, longitude: 80.2650), // Sholinganallur East Coast
-        CLLocationCoordinate2D(latitude: 12.9900, longitude: 80.2750), // Thiruvanmiyur Coast
-        CLLocationCoordinate2D(latitude: 13.0600, longitude: 80.2900), // Marina Beach Coast
-        CLLocationCoordinate2D(latitude: 13.1200, longitude: 80.3050), // Royapuram / Kasimedu Coast
-        CLLocationCoordinate2D(latitude: 13.1800, longitude: 80.3150)  // Tiruvottiyur Coast
+        CLLocationCoordinate2D(latitude: 13.23360, longitude: 80.33450), // E17: NE corner, just north of Kortallaiyar River mouth / Ennore Creek
+        CLLocationCoordinate2D(latitude: 13.16409, longitude: 80.31326), // E16: coast off Thiruvottiyur
+        CLLocationCoordinate2D(latitude: 13.14189, longitude: 80.30278), // E15: coast off Kasimedu / Cherian Nagar
+        CLLocationCoordinate2D(latitude: 13.13425, longitude: 80.30159), // E14: coast, Chennai Port approaches
+        CLLocationCoordinate2D(latitude: 13.13017, longitude: 80.30640), // E13: Chennai Port breakwater envelope
+        CLLocationCoordinate2D(latitude: 13.12860, longitude: 80.30308), // E12: Chennai Port breakwater envelope
+        CLLocationCoordinate2D(latitude: 13.11673, longitude: 80.30494), // E11: coast off Royapuram
+        CLLocationCoordinate2D(latitude: 13.10216, longitude: 80.30087), // E10: coast off Chennai Harbour
+        CLLocationCoordinate2D(latitude: 13.09798, longitude: 80.30636), // E9: Chennai Harbour east mole
+        CLLocationCoordinate2D(latitude: 13.09107, longitude: 80.30330), // E8: coast off Parry's Corner / harbour
+        CLLocationCoordinate2D(latitude: 13.08982, longitude: 80.29909), // E7: north end of Marina Beach
+        CLLocationCoordinate2D(latitude: 13.05244, longitude: 80.28751), // E6: Marina Beach off Mattankuppam / Mylapore
+        CLLocationCoordinate2D(latitude: 12.93619, longitude: 80.26242), // E5: coast off Neelankarai
+        CLLocationCoordinate2D(latitude: 12.84224, longitude: 80.25124), // E4: ECR coast off Kanathur
+        CLLocationCoordinate2D(latitude: 12.81155, longitude: 80.25097), // E3: ECR coast off Muttukaadu / Padur
+        CLLocationCoordinate2D(latitude: 12.78362, longitude: 80.25815), // E2: Kovalam Point
+        CLLocationCoordinate2D(latitude: 12.76189, longitude: 80.25157), // E1: SE corner, coast south of Kovalam
+        CLLocationCoordinate2D(latitude: 12.76200, longitude: 80.21500), // S6: south edge, ~3 km south of Thaiyur / Kelambakkam
+        CLLocationCoordinate2D(latitude: 12.75700, longitude: 80.18000), // S5: south edge, north of Thiruporur
+        CLLocationCoordinate2D(latitude: 12.74499, longitude: 80.10984), // S4: ON Nellikuppam Road (MDR598)
+        CLLocationCoordinate2D(latitude: 12.71700, longitude: 80.04000), // S3: south of Mahindra World City / Singaperumal Koil
+        CLLocationCoordinate2D(latitude: 12.68681, longitude: 80.02426), // S2: ON Chengalpattu–Thiruporur Road (MDR581)
+        CLLocationCoordinate2D(latitude: 12.65200, longitude: 79.99000), // S1: south of Chengalpattu town
+        CLLocationCoordinate2D(latitude: 12.65822, longitude: 79.95930), // W7: ON Grand Southern Trunk Road NH32, SW of Chengalpattu
+        CLLocationCoordinate2D(latitude: 12.71500, longitude: 79.93500), // W6: west edge, west of Paranur / Chengalpattu
+        CLLocationCoordinate2D(latitude: 12.75701, longitude: 79.92369), // W5: ON Chengalpattu–Kancheepuram Hwy (NH132B) at Devanur
+        CLLocationCoordinate2D(latitude: 12.80000, longitude: 79.91200), // W4: west edge, west of Senthamangalam
+        CLLocationCoordinate2D(latitude: 12.84169, longitude: 79.90504), // W3: ON Oragadam–Walajabad Road (SH48), west of Oragadam industrial area
+        CLLocationCoordinate2D(latitude: 12.90000, longitude: 79.90500), // W2: west edge, west of Palnellore
+        CLLocationCoordinate2D(latitude: 12.93966, longitude: 79.91526), // W1: ON NH48, west of Sriperumbudur
+        CLLocationCoordinate2D(latitude: 13.03500, longitude: 79.91500), // N9: NW corner, NW of Sriperumbudur
+        CLLocationCoordinate2D(latitude: 13.07000, longitude: 79.95000), // N8: NW edge, north of NH48 near Papparambakkam
+        CLLocationCoordinate2D(latitude: 13.10034, longitude: 79.97506), // N7: ON Cooum River
+        CLLocationCoordinate2D(latitude: 13.14500, longitude: 80.01200), // N6: NW edge, west of Veppampattu / Thirunindravur
+        CLLocationCoordinate2D(latitude: 13.15000, longitude: 80.08200), // N5: north edge, north of Avadi / Pattabiram
+        CLLocationCoordinate2D(latitude: 13.17500, longitude: 80.14000), // N4: north edge, north of Ambattur–Red Hills
+        CLLocationCoordinate2D(latitude: 13.18425, longitude: 80.19218), // N3: ON Grand Northern Trunk Road NH16 near Red Hills / Puzhal
+        CLLocationCoordinate2D(latitude: 13.22000, longitude: 80.24500), // N2: north edge, north of Manali
+        CLLocationCoordinate2D(latitude: 13.22622, longitude: 80.27287)  // N1: ON Kortallaiyar River, Ennore Creek loop
     ]
 
     public let polygon: [CLLocationCoordinate2D]
@@ -153,20 +175,34 @@ public struct ChennaiServiceArea: Sendable {
 
     // MARK: - Point-in-Polygon Geographic Validation
 
-    /// Validates whether a given geographic coordinate falls strictly inside the Chennai service boundary.
-    /// Uses bounding box pre-screening followed by ray-casting (Jordan curve theorem).
+    private static let boundaryToleranceDegrees: Double = 1e-9
+
+    /// Validates whether a given geographic coordinate falls inside or on the boundary of the Chennai service area.
+    /// Uses padded bounding box pre-screening, deterministic segment-inclusion check (`<= 1e-9` deg),
+    /// and even-odd ray-casting (Jordan curve theorem).
     public func contains(coordinate: CLLocationCoordinate2D) -> Bool {
-        // Fast bounding box check
-        guard coordinate.latitude >= boundingBox.minLat,
-              coordinate.latitude <= boundingBox.maxLat,
-              coordinate.longitude >= boundingBox.minLon,
-              coordinate.longitude <= boundingBox.maxLon else {
+        guard coordinate.latitude.isFinite, coordinate.longitude.isFinite else {
             return false
+        }
+
+        let eps = Self.boundaryToleranceDegrees
+        // Fast bounding box check padded by ±1e-9 deg for uniform edge tolerance
+        guard coordinate.latitude >= boundingBox.minLat - eps,
+              coordinate.latitude <= boundingBox.maxLat + eps,
+              coordinate.longitude >= boundingBox.minLon - eps,
+              coordinate.longitude <= boundingBox.maxLon + eps else {
+            return false
+        }
+
+        let count = polygon.count
+        for i in 0..<count {
+            if Self.isPoint(coordinate, onSegmentFrom: polygon[i], to: polygon[(i + 1) % count], toleranceDegrees: eps) {
+                return true
+            }
         }
 
         // Ray-casting algorithm: count ray intersections from point horizontally to the right (+longitude)
         var inside = false
-        let count = polygon.count
         var j = count - 1
 
         for i in 0..<count {
@@ -174,7 +210,7 @@ public struct ChennaiServiceArea: Sendable {
             let pj = polygon[j]
 
             // Check if the horizontal ray at coordinate.latitude crosses the edge between pi and pj
-            if ((pi.latitude > coordinate.latitude) != (pj.latitude > coordinate.latitude)) {
+            if (pi.latitude > coordinate.latitude) != (pj.latitude > coordinate.latitude) {
                 let intersectLon = (pj.longitude - pi.longitude) * (coordinate.latitude - pi.latitude) / (pj.latitude - pi.latitude) + pi.longitude
                 if coordinate.longitude < intersectLon {
                     inside.toggle()
@@ -184,6 +220,29 @@ public struct ChennaiServiceArea: Sendable {
         }
 
         return inside
+    }
+
+    private static func isPoint(
+        _ point: CLLocationCoordinate2D,
+        onSegmentFrom a: CLLocationCoordinate2D,
+        to b: CLLocationCoordinate2D,
+        toleranceDegrees: Double
+    ) -> Bool {
+        let dLat = b.latitude - a.latitude
+        let dLon = b.longitude - a.longitude
+        let denom = dLat * dLat + dLon * dLon
+        let projLat: Double
+        let projLon: Double
+        if denom > 0 {
+            let rawT = ((point.latitude - a.latitude) * dLat + (point.longitude - a.longitude) * dLon) / denom
+            let t = min(1.0, max(0.0, rawT))
+            projLat = a.latitude + t * dLat
+            projLon = a.longitude + t * dLon
+        } else {
+            projLat = a.latitude
+            projLon = a.longitude
+        }
+        return hypot(point.latitude - projLat, point.longitude - projLon) <= toleranceDegrees
     }
 
     /// Primary validator method: returns true if coordinate is inside approved Chennai service boundary.
@@ -251,7 +310,7 @@ public struct ChennaiServiceArea: Sendable {
     }
 
     /// Computes a conservative safe Nearby circle radius around a **first-party** anchor coordinate
-    /// measured against the canonical 17 linear `(latitude, longitude)` edges used by `contains(coordinate:)`
+    /// measured against the canonical 39 linear `(latitude, longitude)` edges used by `contains(coordinate:)`
     /// and the CMA bounding parallels/meridians, subtracting a `100 m` safety margin with zero minimum floor.
     ///
     /// - Returns: Clamped safe radius (`>= 100 m`), or `nil` if `anchor` is outside the polygon or

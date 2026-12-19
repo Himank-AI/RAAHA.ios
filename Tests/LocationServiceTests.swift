@@ -837,6 +837,116 @@ final class LocationServiceTests: XCTestCase {
         XCTAssertEqual(resolved.coordinate.latitude, 13.0500, accuracy: 0.0001)
         XCTAssertEqual(testManager.requestLocationCallCount, 1)
     }
+
+    func testCoreLocationDeliveryAtSRMKattankulathurIsAcceptedAsLiveInsideChennai() async throws {
+        let (service, testManager) = makeTestService(initialAuthorization: .authorizedWhenInUse)
+        let srmGPXLocation = CLLocation(
+            coordinate: CLLocationCoordinate2D(latitude: 12.82344, longitude: 80.04504),
+            altitude: 0,
+            horizontalAccuracy: 10,
+            verticalAccuracy: 10,
+            timestamp: Date()
+        )
+        testManager.nextLocation = srmGPXLocation
+
+        let resolved = try await service.requestCurrentLocation()
+        XCTAssertEqual(resolved.coordinate.latitude, 12.82344, accuracy: 0.00001)
+        XCTAssertEqual(resolved.coordinate.longitude, 80.04504, accuracy: 0.00001)
+        XCTAssertEqual(service.currentLocation?.coordinate.latitude ?? 0, 12.82344, accuracy: 0.00001)
+        XCTAssertTrue(service.isInsideChennai)
+    }
+
+    func testNormalRequestUsesThirtySecondCacheWithoutQueryingManager() async throws {
+        let (service, testManager) = makeTestService(initialAuthorization: .authorizedWhenInUse)
+        let tNagar = makeChennaiLocation(latitude: 13.0418, longitude: 80.2341, age: 0)
+        testManager.nextLocation = tNagar
+
+        let first = try await service.requestCurrentLocation()
+        XCTAssertEqual(first.coordinate.latitude, 13.0418, accuracy: 0.0001)
+        XCTAssertEqual(testManager.requestLocationCallCount, 1)
+
+        // Even if the simulated/GPX location changes immediately, normal requests reuse the 30s cache.
+        testManager.nextLocation = makeChennaiLocation(latitude: 12.82344, longitude: 80.04504, age: 0)
+        let second = try await service.requestCurrentLocation()
+        XCTAssertEqual(second.coordinate.latitude, 13.0418, accuracy: 0.0001)
+        XCTAssertEqual(testManager.requestLocationCallCount, 1)
+    }
+
+    func testBypassCacheQueriesManagerImmediatelyWithinThirtySecondsAndUpdatesBoundary() async throws {
+        let (service, testManager) = makeTestService(initialAuthorization: .authorizedWhenInUse)
+        testManager.nextLocation = makeChennaiLocation(latitude: 13.0418, longitude: 80.2341)
+
+        _ = try await service.requestCurrentLocation()
+        XCTAssertEqual(testManager.requestLocationCallCount, 1)
+        XCTAssertTrue(service.isInsideChennai)
+
+        // Switch outside Chennai within 30s and force a refresh
+        testManager.nextLocation = makeChennaiLocation(latitude: 12.9716, longitude: 77.5946)
+        let outside = try await service.requestCurrentLocation(bypassCache: true)
+        XCTAssertEqual(testManager.requestLocationCallCount, 2)
+        XCTAssertEqual(outside.coordinate.latitude, 12.9716, accuracy: 0.0001)
+        XCTAssertFalse(service.isInsideChennai)
+
+        // Switch back to SRM Kattankulathur within 30s and force a refresh
+        testManager.nextLocation = makeChennaiLocation(latitude: 12.82344, longitude: 80.04504)
+        let srm = try await service.requestCurrentLocation(bypassCache: true)
+        XCTAssertEqual(testManager.requestLocationCallCount, 3)
+        XCTAssertEqual(srm.coordinate.latitude, 12.82344, accuracy: 0.00001)
+        XCTAssertEqual(srm.coordinate.longitude, 80.04504, accuracy: 0.00001)
+        XCTAssertTrue(service.isInsideChennai)
+    }
+
+    func testConcurrentBypassCacheRequestsCoalesceIntoSingleLocationManagerCall() async throws {
+        let (service, testManager) = makeTestService(initialAuthorization: .authorizedWhenInUse)
+        service.currentLocation = makeChennaiLocation(latitude: 13.0418, longitude: 80.2341, age: 1)
+        testManager.autoRespond = false
+
+        let taskA = Task { try await service.requestCurrentLocation(bypassCache: true) }
+        let taskB = Task { try await service.requestCurrentLocation(bypassCache: true) }
+
+        while testManager.requestLocationCallCount < 1 {
+            await Task.yield()
+        }
+        XCTAssertEqual(testManager.requestLocationCallCount, 1)
+
+        let fresh = makeChennaiLocation(latitude: 12.82344, longitude: 80.04504)
+        testManager.deliverLocation(fresh)
+
+        let (resultA, resultB) = try await (taskA.value, taskB.value)
+        XCTAssertEqual(resultA.coordinate.latitude, 12.82344, accuracy: 0.00001)
+        XCTAssertEqual(resultB.coordinate.latitude, 12.82344, accuracy: 0.00001)
+        XCTAssertEqual(testManager.requestLocationCallCount, 1)
+    }
+
+    func testBypassCacheHandlesDeniedTimeoutAndErrorsGracefully() async {
+        let (deniedService, deniedManager) = makeTestService(initialAuthorization: .denied)
+        do {
+            _ = try await deniedService.requestCurrentLocation(bypassCache: true)
+            XCTFail("Expected locationDenied")
+        } catch let error as AppError {
+            XCTAssertEqual(error, .locationDenied)
+            XCTAssertEqual(deniedManager.requestLocationCallCount, 0)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        let (timeoutService, timeoutManager) = makeTestService(
+            defaultTimeout: .milliseconds(60),
+            initialAuthorization: .authorizedWhenInUse
+        )
+        timeoutService.currentLocation = makeChennaiLocation(latitude: 13.0418, longitude: 80.2341, age: 1)
+        timeoutManager.autoRespond = false
+
+        do {
+            _ = try await timeoutService.requestCurrentLocation(bypassCache: true)
+            XCTFail("Expected timeout as locationUnavailable")
+        } catch let error as AppError {
+            XCTAssertEqual(error, .locationUnavailable)
+            XCTAssertEqual(timeoutManager.requestLocationCallCount, 1)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
 }
 
 // MARK: - Spy for DI Testing

@@ -56,14 +56,21 @@ final class AppDependencies {
     /// Directions, Weather, and Trips use offline adapters until their respective phases.
     static func makeLive(config: AppConfig = .current) -> AppDependencies {
         let httpClient = URLSessionHTTPClient()
+        let authService = SupabaseAnonymousAuthService(
+            config: config,
+            httpClient: httpClient,
+            sessionStore: KeychainSessionStore()
+        )
         let proxyClient = SupabasePlacesProxyClient(
             config: config,
-            httpClient: httpClient
+            httpClient: httpClient,
+            authProvider: authService
         )
         let photoLoader = PlacesPhotoLoader(
             proxyClient: SupabasePlacesProxyClient(
                 config: config,
-                httpClient: PlacesPhotoLoader.makeEphemeralHTTPClient()
+                httpClient: PlacesPhotoLoader.makeEphemeralHTTPClient(),
+                authProvider: authService
             )
         )
 

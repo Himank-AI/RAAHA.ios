@@ -7,6 +7,8 @@ import UIKit
 /// Uses an official `"google_maps_logo"` asset if present in `Assets.xcassets`, falling
 /// back to plain `"Google Maps"` attribution per Google Maps Platform branding guidelines.
 struct GoogleMapsAttributionBadge: View {
+    static let accessibilityLabelText = "Place data via Google Maps"
+
     var body: some View {
         HStack(spacing: 6) {
             if let logo = UIImage(named: "google_maps_logo") {
@@ -31,6 +33,6 @@ struct GoogleMapsAttributionBadge: View {
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Place data via Google Maps")
+        .accessibilityLabel(Self.accessibilityLabelText)
     }
 }

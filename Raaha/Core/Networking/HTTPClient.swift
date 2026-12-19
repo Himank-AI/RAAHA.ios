@@ -51,7 +51,7 @@ struct URLSessionHTTPClient: HTTPClientProtocol {
         switch httpResponse.statusCode {
         case 200..<300:
             return (rawData, httpResponse)
-        case 401, 403:
+        case 401:
             throw AppError.unauthorized
         case 429:
             throw AppError.rateLimited

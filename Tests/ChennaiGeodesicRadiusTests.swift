@@ -70,13 +70,22 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
             }
         }
 
-        // Chennai Central defaultCenter (~2.63 km west of the eastern coastline edge)
+        // Chennai Central defaultCenter (~2.72 km west of the eastern coastline edge)
         let defaultRadius = serviceArea.safeNearbyRadiusMeters(from: serviceArea.defaultCenter, requestedRadius: 5_000)
         XCTAssertNotNil(defaultRadius)
         if let defaultRadius {
             XCTAssertGreaterThan(defaultRadius, 2_000)
             XCTAssertLessThanOrEqual(defaultRadius, 3_000)
             assertCirclePerimeterStrictlyInsideCanonicalPolygon(center: serviceArea.defaultCenter, radius: defaultRadius)
+        }
+
+        // Expanded corridor anchor: SRM IST, Kattankulathur (~10.7 km inside boundary)
+        let srm = CLLocationCoordinate2D(latitude: 12.82344, longitude: 80.04504)
+        let srmRadius = serviceArea.safeNearbyRadiusMeters(from: srm, requestedRadius: 5_000)
+        XCTAssertNotNil(srmRadius)
+        if let srmRadius {
+            XCTAssertEqual(srmRadius, 5_000, accuracy: 1.0)
+            assertCirclePerimeterStrictlyInsideCanonicalPolygon(center: srm, radius: srmRadius)
         }
     }
 
@@ -99,9 +108,9 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
             }
         }
 
-        // Anchor ~205 m north of southern latitude boundary (12.8300° N): safely above 100 m margin
-        // (~205.5 m minus 100 m margin -> ~105.5 m)
-        let boundaryThresholdAnchor = CLLocationCoordinate2D(latitude: 12.83185, longitude: 80.1600)
+        // Anchor ~205 m north of southern E1-S6 edge (12.7620° N): safely above 100 m margin
+        // (~205.1 m minus 100 m margin -> ~105 m)
+        let boundaryThresholdAnchor = CLLocationCoordinate2D(latitude: 12.76379, longitude: 80.23300)
         XCTAssertTrue(serviceArea.contains(coordinate: boundaryThresholdAnchor))
         let boundaryRadius = serviceArea.safeNearbyRadiusMeters(from: boundaryThresholdAnchor, requestedRadius: 5_000)
         XCTAssertNotNil(boundaryRadius)
@@ -111,8 +120,8 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
             assertCirclePerimeterStrictlyInsideCanonicalPolygon(center: boundaryThresholdAnchor, radius: boundaryRadius)
         }
 
-        // Anchor ~250 m north of southern latitude boundary (12.8300° N)
-        let nearSouthernEdge = CLLocationCoordinate2D(latitude: 12.83225, longitude: 80.1600)
+        // Anchor ~250 m north of southern E1-S6 edge (12.7620° N)
+        let nearSouthernEdge = CLLocationCoordinate2D(latitude: 12.76420, longitude: 80.23300)
         let southernRadius = serviceArea.safeNearbyRadiusMeters(from: nearSouthernEdge, requestedRadius: 5_000)
         XCTAssertNotNil(southernRadius)
         if let southernRadius {
@@ -125,14 +134,14 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
     func testAcuteVertexAnchorsClampSafelyAndKeepEntireCircleInsidePolygon() {
         let serviceArea = ChennaiServiceArea.shared
 
-        // Anchors tucked inside acute polygon vertices:
-        // - Kundrathur vertex (12.9800, 80.0500)
-        // - Vandalur SW vertex (12.8700, 80.0700)
-        // - Ennore N coast vertex (13.2600, 80.3350)
+        // Anchors tucked inside acute vertices of the 39-vertex polygon:
+        // - E17 Ennore Creek NE vertex (13.23360, 80.33450)
+        // - S1 Chengalpattu South vertex (12.65200, 79.99000)
+        // - N9 Sriperumbudur NW vertex (13.03500, 79.91500)
         let nearVertexAnchors: [CLLocationCoordinate2D] = [
-            CLLocationCoordinate2D(latitude: 12.9830, longitude: 80.0540),
-            CLLocationCoordinate2D(latitude: 12.8725, longitude: 80.0740),
-            CLLocationCoordinate2D(latitude: 13.2570, longitude: 80.3150),
+            CLLocationCoordinate2D(latitude: 13.2298, longitude: 80.3285),
+            CLLocationCoordinate2D(latitude: 12.6565, longitude: 79.9890),
+            CLLocationCoordinate2D(latitude: 13.0320, longitude: 79.9195),
         ]
 
         for anchor in nearVertexAnchors {
@@ -149,13 +158,13 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
 
     func testAnchorsWithin100MetersOfEdgeReturnNilWithoutCenterRelocation() {
         let serviceArea = ChennaiServiceArea.shared
-        // ~44 m north of southern edge 12.8300° N (inside polygon, below 100 m margin)
-        let tooCloseToEdge = CLLocationCoordinate2D(latitude: 12.8304, longitude: 80.1600)
+        // ~45 m north of southern edge E1-S6 (12.7620° N) (inside polygon, below 100 m margin)
+        let tooCloseToEdge = CLLocationCoordinate2D(latitude: 12.76235, longitude: 80.23300)
         XCTAssertTrue(serviceArea.contains(coordinate: tooCloseToEdge))
         XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: tooCloseToEdge, requestedRadius: 5_000))
 
-        // ~35 m inside diagonal Kundrathur-Tambaram edge near (12.9800, 80.0500)
-        let tooCloseToVertex = CLLocationCoordinate2D(latitude: 12.9804, longitude: 80.0505)
+        // ~49 m east of western edge W1-N9 near (12.9800, 79.91560)
+        let tooCloseToVertex = CLLocationCoordinate2D(latitude: 12.98000, longitude: 79.91560)
         XCTAssertTrue(serviceArea.contains(coordinate: tooCloseToVertex))
         XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: tooCloseToVertex, requestedRadius: 5_000))
     }
@@ -163,9 +172,13 @@ final class ChennaiGeodesicRadiusTests: XCTestCase {
     func testOutsidePolygonAnchorsReturnNil() {
         let serviceArea = ChennaiServiceArea.shared
         let mahabalipuram = CLLocationCoordinate2D(latitude: 12.6269, longitude: 80.1927)
+        let thiruporur = CLLocationCoordinate2D(latitude: 12.72586, longitude: 80.18952)
+        let thirukazhukundram = CLLocationCoordinate2D(latitude: 12.60212, longitude: 80.05915)
         let sanFrancisco = CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194)
 
         XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: mahabalipuram))
+        XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: thiruporur))
+        XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: thirukazhukundram))
         XCTAssertNil(serviceArea.safeNearbyRadiusMeters(from: sanFrancisco))
     }
 }

@@ -1,22 +1,174 @@
 import SwiftUI
 import MapKit
 
+enum PlaceDetailsErrorKind: Equatable, Sendable {
+    case expiredToken
+    case rateLimited
+    case serverUnavailable
+    case network
+    case other
+}
+
+@Observable
+@MainActor
+final class PlaceDetailViewModel {
+    private(set) var hydratedPlace: ExplorePlace?
+    private(set) var isLoadingDetails = false
+    private(set) var detailsErrorKind: PlaceDetailsErrorKind?
+    private(set) var detailsErrorMessage: String?
+    private var lastLoadedPlaceID: String?
+
+    func loadInitialDetailsIfNeeded(
+        for place: ExplorePlace,
+        repository: PlacesRepository?
+    ) async {
+        guard place.source == .googlePlaces, let repository else { return }
+        guard lastLoadedPlaceID != place.id else { return }
+        lastLoadedPlaceID = place.id
+        await fetchDetails(for: place, repository: repository, refreshNearbyToken: nil)
+    }
+
+    func retryDetails(
+        for place: ExplorePlace,
+        repository: PlacesRepository?,
+        refreshNearbyToken: (@Sendable () async -> Void)? = nil
+    ) async {
+        guard place.source == .googlePlaces, let repository else { return }
+        guard !isLoadingDetails else { return }
+        let shouldRefreshToken = detailsErrorKind == .expiredToken
+        await fetchDetails(
+            for: place,
+            repository: repository,
+            refreshNearbyToken: shouldRefreshToken ? refreshNearbyToken : nil
+        )
+    }
+
+    private func fetchDetails(
+        for place: ExplorePlace,
+        repository: PlacesRepository,
+        refreshNearbyToken: (@Sendable () async -> Void)?
+    ) async {
+        isLoadingDetails = true
+        detailsErrorKind = nil
+        detailsErrorMessage = nil
+
+        defer { isLoadingDetails = false }
+
+        if let refreshNearbyToken {
+            await refreshNearbyToken()
+            if Task.isCancelled { return }
+        }
+
+        do {
+            let fetched = try await repository.placeDetails(id: place.id, sessionToken: nil)
+            guard !Task.isCancelled else { return }
+            if fetched.distance == nil, let preservedDistance = place.distance {
+                hydratedPlace = fetched.withDistance(preservedDistance)
+            } else {
+                hydratedPlace = fetched
+            }
+            detailsErrorKind = nil
+            detailsErrorMessage = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            let mapped = Self.classify(error: error)
+            detailsErrorKind = mapped.kind
+            detailsErrorMessage = mapped.message
+        }
+    }
+
+    static func classify(error: Error) -> (kind: PlaceDetailsErrorKind, message: String) {
+        if let appError = error as? AppError {
+            switch appError {
+            case .unauthorized:
+                return (
+                    .expiredToken,
+                    "Place verification expired. Tap Retry to refresh nearby details."
+                )
+            case .rateLimited:
+                return (
+                    .rateLimited,
+                    "Too many place detail requests right now. Please wait a moment and tap Retry."
+                )
+            case .unavailable(let detail):
+                return (
+                    .serverUnavailable,
+                    detail.isEmpty
+                        ? "Place details service is temporarily unavailable. Please tap Retry shortly."
+                        : detail
+                )
+            case .httpStatus(let code, let detail):
+                if code == 401 || code == 403 {
+                    return (
+                        .expiredToken,
+                        "Place verification expired. Tap Retry to refresh nearby details."
+                    )
+                }
+                if code == 429 {
+                    return (
+                        .rateLimited,
+                        "Too many place detail requests right now. Please wait a moment and tap Retry."
+                    )
+                }
+                if code >= 500 {
+                    return (
+                        .serverUnavailable,
+                        detail?.isEmpty == false
+                            ? detail!
+                            : "Place details service is temporarily unavailable. Please tap Retry shortly."
+                    )
+                }
+                return (.other, appError.localizedDescription)
+            case .transport:
+                return (
+                    .network,
+                    "Couldn't load full place details due to a network issue. Tap Retry when back online."
+                )
+            case .outsideServiceArea:
+                return (.other, appError.localizedDescription)
+            default:
+                return (.other, appError.localizedDescription)
+            }
+        }
+
+        if error is URLError {
+            return (
+                .network,
+                "Couldn't load full place details due to a network issue. Tap Retry when back online."
+            )
+        }
+
+        return (.other, error.localizedDescription)
+    }
+}
+
 // MARK: - Place Details View
 
 /// Editorial place page. A full-bleed photograph gives way to floating facts,
 /// a visit card, and a neighbourhood map, then hands off to RAAHA directions.
 struct PlaceDetailView: View {
     let place: ExplorePlace
+    var distanceOrigin: ExploreDistanceOrigin = .liveGPS
+    var onRefreshNearbyToken: (@Sendable () async -> Void)? = nil
+
     @Environment(AppDependencies.self) private var dependencies: AppDependencies?
     @Environment(AppRouter.self) private var router
     @Environment(\.openURL) private var openURL
     @State private var camera: MapCameraPosition
-    @State private var hydratedPlace: ExplorePlace?
+    @State private var detailViewModel = PlaceDetailViewModel()
 
-    private var activePlace: ExplorePlace { hydratedPlace ?? place }
+    private var activePlace: ExplorePlace { detailViewModel.hydratedPlace ?? place }
 
-    init(place: ExplorePlace) {
+    init(
+        place: ExplorePlace,
+        distanceOrigin: ExploreDistanceOrigin = .liveGPS,
+        onRefreshNearbyToken: (@Sendable () async -> Void)? = nil
+    ) {
         self.place = place
+        self.distanceOrigin = distanceOrigin
+        self.onRefreshNearbyToken = onRefreshNearbyToken
         _camera = State(initialValue: .region(MKCoordinateRegion(
             center: place.coordinate,
             span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012)
@@ -24,46 +176,52 @@ struct PlaceDetailView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        hero(width: geo.size.width)
-                        details
-                    }
-                    .frame(width: geo.size.width, alignment: .leading)
-                }
-                .scrollIndicators(.hidden)
-                .scrollContentBackground(.hidden)
-                .ignoresSafeArea(edges: .top)
+        VStack(spacing: 0) {
+            navigationHeader
 
-                BackButton()
-                    .padding(.leading, 16)
-                    .padding(.top, 8)
+            ScrollView {
+                VStack(spacing: 16) {
+                    hero
+                    details
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollIndicators(.hidden)
+            .scrollContentBackground(.hidden)
         }
         .raahaScreenBackground()
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: place.id) {
-            guard place.source == .googlePlaces,
-                  let repo = dependencies?.placesRepository else { return }
-            if let fetched = try? await repo.placeDetails(id: place.id, sessionToken: nil) {
-                hydratedPlace = fetched
-            }
+            await detailViewModel.loadInitialDetailsIfNeeded(
+                for: place,
+                repository: dependencies?.placesRepository
+            )
         }
+    }
+
+    private var navigationHeader: some View {
+        HStack {
+            BackButton()
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.background)
     }
 
     // MARK: - Hero
 
-    private func hero(width: CGFloat) -> some View {
-        let height: CGFloat = 360
+    private var hero: some View {
+        let height: CGFloat = 340
         return ZStack(alignment: .bottomLeading) {
             PlaceImageView(place: activePlace, style: .hero(height: height))
-                .frame(width: width, height: height)
+                .containerRelativeFrame(.horizontal)
                 .clipped()
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
 
             LinearGradient(
                 stops: [
@@ -75,8 +233,10 @@ struct PlaceDetailView: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(width: width, height: height)
+            .containerRelativeFrame(.horizontal)
+            .frame(height: height)
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 8) {
                 Label {
@@ -118,7 +278,7 @@ struct PlaceDetailView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
-            .frame(width: width, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if activePlace.source == .googlePlaces,
                let attribution = activePlace.photoAttribution,
@@ -142,15 +302,19 @@ struct PlaceDetailView: View {
                                 .overlay(Capsule().stroke(Theme.border, lineWidth: 0.8))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Photo attribution: \(attribution.displayName)")
+                        .accessibilityLabel(Self.photoAttributionAccessibilityLabel(for: attribution))
+                        .accessibilityHint(Self.photoAttributionAccessibilityHint)
+                        .accessibilityAddTraits(.isButton)
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
-                .frame(width: width, height: height)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
             }
         }
-        .frame(width: width, height: height)
+        .containerRelativeFrame(.horizontal)
+        .frame(height: height)
         .clipShape(
             UnevenRoundedRectangle(
                 bottomLeadingRadius: 32,
@@ -158,13 +322,21 @@ struct PlaceDetailView: View {
                 style: .continuous
             )
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    static let photoAttributionAccessibilityHint = "Opens source photo attribution on Google Maps"
+
+    static func photoAttributionAccessibilityLabel(for attribution: PlacePhotoAttribution) -> String {
+        "Photo attribution: \(attribution.displayName)"
     }
 
     // MARK: - Details
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 16) {
+            detailsStatusBanner
+
             if !stats.isEmpty {
                 HStack(spacing: 10) {
                     ForEach(stats) { stat in
@@ -204,6 +376,77 @@ struct PlaceDetailView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var detailsStatusBanner: some View {
+        if detailViewModel.isLoadingDetails {
+            HStack(spacing: 10) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Loading full hours, phone, and website…")
+                    .font(.raahaFootnote)
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer()
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Theme.surfaceElevated.opacity(0.84))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Theme.border, lineWidth: 1)
+            )
+            .accessibilityElement(children: .combine)
+        } else if let errorMessage = detailViewModel.detailsErrorMessage {
+            HStack(spacing: 12) {
+                Image(systemName: detailsErrorSymbol(for: detailViewModel.detailsErrorKind))
+                    .foregroundStyle(Theme.danger)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Live details unavailable")
+                        .font(.raahaFootnoteSemibold)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(errorMessage)
+                        .font(.raahaCaption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                Spacer()
+
+                Button("Retry") {
+                    Task {
+                        await detailViewModel.retryDetails(
+                            for: place,
+                            repository: dependencies?.placesRepository,
+                            refreshNearbyToken: onRefreshNearbyToken
+                        )
+                    }
+                }
+                .font(.raahaFootnoteSemibold)
+                .foregroundStyle(Theme.accent)
+                .accessibilityHint("Retries loading full details for this place")
+            }
+            .padding(14)
+            .navyCard(radius: 18)
+        }
+    }
+
+    private func detailsErrorSymbol(for kind: PlaceDetailsErrorKind?) -> String {
+        switch kind {
+        case .expiredToken:
+            return "key.slash.fill"
+        case .rateLimited:
+            return "hourglass"
+        case .serverUnavailable:
+            return "exclamationmark.icloud.fill"
+        case .network:
+            return "wifi.slash"
+        case .other, .none:
+            return "exclamationmark.triangle.fill"
+        }
     }
 
     private var visitCard: some View {
@@ -363,7 +606,7 @@ struct PlaceDetailView: View {
             items.append(PlaceStat(id: "rating", symbol: "star.fill", value: rating, caption: reviews, tint: Theme.warning))
         }
         if let distance = distanceValue {
-            items.append(PlaceStat(id: "distance", symbol: "location.fill", value: distance, caption: "from you", tint: Theme.accentMuted))
+            items.append(PlaceStat(id: "distance", symbol: "location.fill", value: distance, caption: distanceOrigin.detailCaption, tint: Theme.accentMuted))
         }
         if let opening = activePlace.openingStatus, !opening.isEmpty {
             items.append(PlaceStat(
@@ -391,7 +634,7 @@ struct PlaceDetailView: View {
     }
 
     private var distanceValue: String? {
-        activePlace.distanceText?.replacingOccurrences(of: " away", with: "")
+        activePlace.shortDistanceText
     }
 
     private var reviewText: String? {

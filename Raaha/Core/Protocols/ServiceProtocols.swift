@@ -18,6 +18,13 @@ protocol LocationProviding: AnyObject {
 
     func requestWhenInUseAuthorization()
     func requestCurrentLocation() async throws -> CLLocation
+    func requestCurrentLocation(bypassCache: Bool) async throws -> CLLocation
+}
+
+extension LocationProviding {
+    func requestCurrentLocation(bypassCache: Bool) async throws -> CLLocation {
+        try await requestCurrentLocation()
+    }
 }
 
 // MARK: - Places

@@ -80,7 +80,11 @@ struct PlaceImageView: View {
                 remoteImage = nil
                 return
             }
-            remoteImage = await loader.loadImage(photoReference: ref, maxWidthPx: 900)
+            remoteImage = await loader.loadImage(
+                photoReference: ref,
+                maxWidthPx: 900,
+                photoToken: place.photoToken
+            )
         }
     }
 
